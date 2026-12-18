@@ -66,8 +66,8 @@ function App() {
   const mostrarAviso = (msg) => { setAviso(msg); setTimeout(() => setAviso(""), 4000); };
   const fmt = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   const [mapaAberto, setMapaAberto] = useState(null);
-  const urlRota = (mk) => "https://www.google." + "com/maps/dir/?api=1&destination=" + encodeURIComponent(mk + " " + ra + " DF");
-  const urlEmbed = (mk) => "https://maps.google." + "com/maps?q=" + encodeURIComponent(mk + " " + ra + " DF") + "&t=&z=14&ie=UTF8&iwloc=&output=embed";
+  const urlRota = (mk) => "https://www.google." + "com/maps/dir/?api=1&destination=" + encodeURIComponent((mk === "Dona de Casa" ? "Dona Mercado Supermercado" : "Supermercado " + mk) + " " + ra + " DF");
+  const urlEmbed = (mk) => "https://maps.google." + "com/maps?q=" + encodeURIComponent((mk === "Dona de Casa" ? "Dona Mercado Supermercado" : "Supermercado " + mk) + " " + ra + " DF") + "&t=&z=14&ie=UTF8&iwloc=&output=embed";
   const infoMarcaRA = (prod, m) => {
     const ms = RAS_DF[ra] || [];
     let min = Infinity, promo = false;
@@ -233,6 +233,7 @@ function App() {
   );
 }
 ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+
 
 
 
