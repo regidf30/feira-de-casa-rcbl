@@ -28,7 +28,7 @@ function App() {
         const idx = base.findIndex(p => p.id === of.produto_id);
         if (idx > -1) {
           const p = { ...base[idx], precos: { ...base[idx].precos } };
-          const tab = { ...(p.precos[of.mercado] || {}) };
+          const tab = { ...(p.precos[of.mercado] || {}) }; if (of.marca && !p.marcas.includes(of.marca)) p.marcas = [...p.marcas, of.marca];
           tab[of.marca] = Number(of.preco);
           const promos = new Set(tab.promo || []);
           of.em_promo ? promos.add(of.marca) : promos.delete(of.marca);
@@ -223,5 +223,6 @@ function App() {
   );
 }
 ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+
 
 
