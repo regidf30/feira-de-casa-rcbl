@@ -10,11 +10,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Baixar codigo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
       - name: Configurar Node 20
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
-          node-version: '20'
+          node-version: '22'
       - name: Executar leitor de encartes com IA
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}

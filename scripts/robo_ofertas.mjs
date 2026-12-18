@@ -31,7 +31,7 @@ const CATALOGO_REF = [
 ];
 
 const FONTES_DF = [
-  { mercado: "Atacadão Dia a Dia", url: "https://" + ["diaadiaatacadista", "com", "br"].join(".") }
+  { mercado: "Atacadão Dia a Dia", url: "https://" + ["ofertas", "diaadiaatacadista", "com", "br"].join(".") }
 ];
 
 async function extrairImagensDaPagina(url) {
@@ -39,7 +39,7 @@ async function extrairImagensDaPagina(url) {
     const res = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0" } });
     const html = await res.text();
     const matches = [...html.matchAll(/https?:\/\/[^"'\s>]+\.(?:jpg|jpeg|png|webp)/gi)].map(m => m[0]);
-    return [...new Set(matches)].filter(u => !u.includes("logo") && !u.includes("icon")).slice(0, 4);
+    return [...new Set(matches)].filter(u => !u.includes("logo") && !u.includes("icon")).slice(0, 12);
   } catch (e) {
     console.log("Aviso ao acessar fonte:", url, e.message);
     return [];
@@ -116,7 +116,7 @@ async function main() {
     const imagens = await extrairImagensDaPagina(fonte.url);
     console.log("Imagens encontradas:", imagens.length);
     for (const img of imagens) {
-      const itens = await analisarEncarteComGemini(img, fonte.mercado);
+      console.log("Lendo:", img); const itens = await analisarEncarteComGemini(img, fonte.mercado);
       if (itens.length) await salvarNoSupabase(itens, fonte.mercado);
     }
   }
