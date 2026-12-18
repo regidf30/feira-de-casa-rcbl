@@ -34,14 +34,27 @@ const FONTES_DF = [
   { mercado: "Atacadão Dia a Dia", url: "https://" + ["ofertas", "diaadiaatacadista", "com", "br"].join(".") }
 ];
 
-async function extrairImagensDaPagina(url) {
+async function extrairImagensDaPagina(urlBase) {
   try {
-    const res = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0" } });
+    const res = await fetch(urlBase, { headers: { "User-Agent": "Mozilla/5.0" } });
     const html = await res.text();
-    const matches = [...html.matchAll(/https?:\/\/[^"'\s>]+\.(?:jpg|jpeg|png|webp)/gi)].map(m => m[0]);
-    return [...new Set(matches)].filter(u => !u.includes("logo") && !u.includes("icon")).slice(0, 12);
+    const linksInternos = [...html.matchAll(/href=["'](https?:\/\/ofertas\.diaadiaatacadista\.com\.br\/[^"'#?]+)["']/gi)]
+      .map(m => m[1])
+      .filter(u => /df|brasilia|encarte|oferta|tabloide|fim-de-semana/i.test(u));
+
+    const paginasParaLer = [...new Set([urlBase, ...linksInternos])].slice(0, 5);
+    let todasImagens = [];
+
+    for (const pag of paginasParaLer) {
+      const rPag = pag === urlBase ? html : await (await fetch(pag, { headers: { "User-Agent": "Mozilla/5.0" } })).text();
+      const imgs = [...rPag.matchAll(/https?:\/\/[^"'\s>]+\/wp-content\/uploads\/[^"'\s>]+\.(?:jpg|jpeg|png|webp)/gi)]
+        .map(m => m[0])
+        .filter(u => !/logo|icon|150x150|opengraph|bfi_thumb|Clube/i.test(u));
+      todasImagens.push(...imgs);
+    }
+    return [...new Set(todasImagens)].slice(0, 10);
   } catch (e) {
-    console.log("Aviso ao acessar fonte:", url, e.message);
+    console.log("Aviso ao acessar fonte:", urlBase, e.message);
     return [];
   }
 }
