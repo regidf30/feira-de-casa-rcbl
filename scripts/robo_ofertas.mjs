@@ -36,35 +36,26 @@ const FONTES_DF = [
 
 async function extrairImagensDaPagina(urlBase) {
   let todasImagens = [];
-  try {
-    const apiMedia = urlBase.replace(/\/$/, "") + "/wp-json/wp/v2/media?per_page=12&orderby=date&order=desc";
-    const rApi = await fetch(apiMedia, { headers: { "User-Agent": "Mozilla/5.0" } });
-    if (rApi.ok) {
-      const lista = await rApi.json();
-      lista.forEach(m => { if (m.source_url) todasImagens.push(m.source_url); });
-    }
-  } catch {}
-
-  try {
-    const res = await fetch(urlBase, { headers: { "User-Agent": "Mozilla/5.0" } });
-    const html = await res.text();
-    const hrefs = [...html.matchAll(/href=["']([^"'#?]+)["']/gi)]
-      .map(m => m[1])
-      .filter(u => /df|brasilia|dia-a-dia|encarte|oferta/i.test(u))
-      .map(u => u.startsWith("http") ? u : urlBase.replace(/\/$/, "") + "/" + u.replace(/^\//, ""));
-
-    for (const pag of [...new Set(hrefs)].slice(0, 4)) {
-      const rPag = await (await fetch(pag, { headers: { "User-Agent": "Mozilla/5.0" } })).text();
-      const imgs = [...rPag.matchAll(/https?:\/\/[^"'\s>]+\/wp-content\/uploads\/[^"'\s>]+\.(?:jpg|jpeg|png|webp)/gi)].map(m => m[0]);
-      todasImagens.push(...imgs);
-    }
-  } catch (e) {
-    console.log("Aviso HTML:", e.message);
+  const base = urlBase.replace(/\/$/, "");
+  for (const rota of ["/wp-json/wp/v2/media?search=DF&per_page=15", "/wp-json/wp/v2/media?search=Brasilia&per_page=10", "/wp-json/wp/v2/pages?per_page=20"]) {
+    try {
+      const rApi = await fetch(base + rota, { headers: { "User-Agent": "Mozilla/5.0" } });
+      if (rApi.ok) {
+        const lista = await rApi.json();
+        lista.forEach(item => {
+          if (item.source_url) todasImagens.push(item.source_url);
+          if (item.content?.rendered) {
+            const imgs = [...item.content.rendered.matchAll(/https?:\/\/[^"'\s>]+\/wp-content\/uploads\/[^"'\s>]+\.(?:jpg|jpeg|png|webp)/gi)].map(m => m[0]);
+            if (/df|bras[ií]lia|entorno/i.test(item.title?.rendered || item.slug || "")) todasImagens.push(...imgs);
+          }
+        });
+      }
+    } catch {}
   }
 
   return [...new Set(todasImagens)]
-    .filter(u => !/logo|icon|150x150|opengraph|bfi_thumb|Clube|image\.png|image-2\.png/i.test(u))
-    .slice(0, 8);
+    .filter(u => /df|brasilia/i.test(u) && !/logo|icon|150x150|opengraph|bfi_thumb|Clube|LEM|GURUPI/i.test(u))
+    .slice(0, 10);
 }
 
 async function analisarEncarteComGemini(imgUrl, mercado) {
@@ -75,11 +66,7 @@ async function analisarEncarteComGemini(imgUrl, mercado) {
   const hoje = new Date().toISOString().split("T")[0];
   const padraoValidade = new Date(Date.now() + 3 * 86400000).toISOString().split("T")[0];
 
-  const prompt = `Analise este encarte de supermercado (${mercado}, DF). Hoje é ${hoje}.
-Mapeie APENAS os itens visíveis que correspondem a este catálogo: ${JSON.stringify(CATALOGO_REF)}.
-Retorne APENAS um array JSON puro (sem markdown) no formato:
-[{"produto_id":"id_do_catalogo","marca":"marca_exata_ou_primeira_do_catalogo","preco":12.99,"valido_ate":"YYYY-MM-DD"}]
-Se a validade não estiver legível na imagem, use "${padraoValidade}". Se nenhum item do catálogo aparecer, retorne [].`;
+  const prompt = `Analise este encarte de supermercado (${mercado}, Distrito Federal). Hoje é ${hoje}. Extraia TODOS os produtos da imagem que correspondam ou sejam equivalentes (mesmo tipo e peso aproximado) a algum item deste catálogo: ${JSON.stringify(CATALOGO_REF)}. Exemplos: "Filé de Peito de Frango Seara 1kg" -> id "frango", marca "Seara"; "Linguiça Mista Perdigão 700g" -> id "linguica", marca "Perdigão"; "Flocão de Milho 400g" -> id "flocao"; "Posta de Piramutaba 1kg" -> id "piramutaba". Retorne APENAS um array JSON puro (sem markdown) no formato: [{"produto_id":"id_do_catalogo","marca":"marca_visivel_na_imagem","preco":12.99,"valido_ate":"YYYY-MM-DD"}]. Leia a data de validade no rodapé do encarte (ex: 18 a 21/12/26 -> 2026-12-21); se não achar, use "${padraoValidade}".`;
 
   const hostGoogle = ["generativelanguage", "googleapis", "com"].join(".");
   const apiUrl = `https://${hostGoogle}/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_KEY}`;
