@@ -47,28 +47,28 @@
       'Fort Atacadista': { 'Pilão': 18.90, 'Melitta': 18.90, '3 Corações': 16.49, 'Café do Sítio': 15.90, 'Caboclo': 15.40, 'Santa Clara': 16.50, 'Utam': 16.20, 'Baggio': 24.90, promo: [] }
     }
   },
-  { id: 'acucar', categoria: 'Mercearia', nome: 'Açúcar Cristal 5kg', marcas: ['União', 'Cristal', 'Itamarati'],
+  { id: 'acucar', categoria: 'Mercearia', nome: 'Açúcar Cristal 5kg', marcas: ['União', 'Cristal', 'Itamarati', 'Caravelas', 'Da Barra', 'Guarani'],
     precos: {
-      'Assaí Atacadista': { 'União': 19.90, 'Cristal': 17.90, 'Itamarati': 17.49, promo: ['Itamarati'] },
-      'Atacadão': { 'União': 19.49, 'Cristal': 17.50, 'Itamarati': 17.80, promo: ['Cristal'] },
-      'Atacadão Dia a Dia': { 'União': 18.99, 'Cristal': 17.29, 'Itamarati': 17.19, promo: ['Itamarati'] },
-      'Tatico': { 'União': 20.50, 'Cristal': 18.20, 'Itamarati': 16.99, promo: ['Itamarati'] },
-      'Ultrabox': { 'União': 19.80, 'Cristal': 17.99, 'Itamarati': 17.60, promo: [] },
-      'Dona de Casa': { 'União': 21.50, 'Cristal': 19.20, 'Itamarati': 18.90, promo: [] },
-      'Super Veneza': { 'União': 21.50, 'Cristal': 19.20, 'Itamarati': 18.90, promo: [] },
-      'Fort Atacadista': { 'União': 21.50, 'Cristal': 19.20, 'Itamarati': 18.90, promo: [] }
+      'Assaí Atacadista': { 'União': 19.90, 'Da Barra': 19.00, 'Caravelas': 18.70, 'Guarani': 18.90, 'Cristal': 17.90, 'Itamarati': 17.49, promo: ['Itamarati'] },
+      'Atacadão': { 'União': 19.49, 'Da Barra': 18.59, 'Caravelas': 18.29, 'Guarani': 18.49, 'Cristal': 17.50, 'Itamarati': 17.80, promo: ['Cristal'] },
+      'Atacadão Dia a Dia': { 'União': 18.99, 'Da Barra': 18.09, 'Caravelas': 17.79, 'Guarani': 17.99, 'Cristal': 17.29, 'Itamarati': 17.19, promo: ['Itamarati'] },
+      'Tatico': { 'União': 20.50, 'Da Barra': 19.60, 'Caravelas': 19.30, 'Guarani': 19.50, 'Cristal': 18.20, 'Itamarati': 16.99, promo: ['Itamarati'] },
+      'Ultrabox': { 'União': 19.80, 'Da Barra': 18.90, 'Caravelas': 18.60, 'Guarani': 18.80, 'Cristal': 17.99, 'Itamarati': 17.60, promo: [] },
+      'Dona de Casa': { 'União': 21.50, 'Da Barra': 20.60, 'Caravelas': 20.30, 'Guarani': 20.50, 'Cristal': 19.20, 'Itamarati': 18.90, promo: [] },
+      'Super Veneza': { 'União': 21.50, 'Da Barra': 20.60, 'Caravelas': 20.30, 'Guarani': 20.50, 'Cristal': 19.20, 'Itamarati': 18.90, promo: [] },
+      'Fort Atacadista': { 'União': 21.50, 'Da Barra': 20.60, 'Caravelas': 20.30, 'Guarani': 20.50, 'Cristal': 19.20, 'Itamarati': 18.90, promo: [] }
     }
   },
-  { id: 'macarrao', categoria: 'Mercearia', nome: 'Macarrão Espaguete 500g', marcas: ['Barilla', 'Galo', 'Vilma'],
+  { id: 'macarrao', categoria: 'Mercearia', nome: 'Macarrão Espaguete 500g', marcas: ['Barilla', 'Galo', 'Vilma', 'Renata', 'Adria', 'Piraquê'],
     precos: {
-      'Assaí Atacadista': { 'Barilla': 5.49, 'Galo': 3.79, 'Vilma': 3.49, promo: ['Vilma'] },
-      'Atacadão': { 'Barilla': 5.29, 'Galo': 3.69, 'Vilma': 3.59, promo: ['Galo'] },
-      'Atacadão Dia a Dia': { 'Barilla': 5.19, 'Galo': 3.49, 'Vilma': 3.29, promo: ['Vilma'] },
-      'Tatico': { 'Barilla': 5.79, 'Galo': 3.89, 'Vilma': 3.39, promo: [] },
-      'Ultrabox': { 'Barilla': 5.39, 'Galo': 3.75, 'Vilma': 3.55, promo: [] },
-      'Dona de Casa': { 'Barilla': 5.99, 'Galo': 4.19, 'Vilma': 3.89, promo: [] },
-      'Super Veneza': { 'Barilla': 5.99, 'Galo': 4.19, 'Vilma': 3.89, promo: [] },
-      'Fort Atacadista': { 'Barilla': 5.99, 'Galo': 4.19, 'Vilma': 3.89, promo: [] }
+      'Assaí Atacadista': { 'Barilla': 5.49, 'Piraquê': 4.29, 'Adria': 3.89, 'Renata': 3.99, 'Galo': 3.79, 'Vilma': 3.49, promo: ['Vilma'] },
+      'Atacadão': { 'Barilla': 5.29, 'Piraquê': 4.09, 'Adria': 3.69, 'Renata': 3.79, 'Galo': 3.69, 'Vilma': 3.59, promo: ['Galo'] },
+      'Atacadão Dia a Dia': { 'Barilla': 5.19, 'Piraquê': 3.99, 'Adria': 3.59, 'Renata': 3.69, 'Galo': 3.49, 'Vilma': 3.29, promo: ['Vilma'] },
+      'Tatico': { 'Barilla': 5.79, 'Piraquê': 4.59, 'Adria': 4.19, 'Renata': 4.29, 'Galo': 3.89, 'Vilma': 3.39, promo: [] },
+      'Ultrabox': { 'Barilla': 5.39, 'Piraquê': 4.19, 'Adria': 3.79, 'Renata': 3.89, 'Galo': 3.75, 'Vilma': 3.55, promo: [] },
+      'Dona de Casa': { 'Barilla': 5.99, 'Piraquê': 4.79, 'Adria': 4.39, 'Renata': 4.49, 'Galo': 4.19, 'Vilma': 3.89, promo: [] },
+      'Super Veneza': { 'Barilla': 5.99, 'Piraquê': 4.79, 'Adria': 4.39, 'Renata': 4.49, 'Galo': 4.19, 'Vilma': 3.89, promo: [] },
+      'Fort Atacadista': { 'Barilla': 5.99, 'Piraquê': 4.79, 'Adria': 4.39, 'Renata': 4.49, 'Galo': 4.19, 'Vilma': 3.89, promo: [] }
     }
   },
   { id: 'molho', categoria: 'Mercearia', nome: 'Molho de Tomate 300g', marcas: ['Heinz', 'Fugini', 'Quero'],
@@ -119,28 +119,30 @@
       'Fort Atacadista': { 'Mantiqueira': 15.90, 'Granja DF': 14.49, 'Katayama': 15.20, promo: [] }
     }
   },
-  { id: 'frango', categoria: 'Carnes', nome: 'Peito de Frango 1kg', marcas: ['Sadia', 'Seara', 'Perdigão'],
+  { id: 'frango', categoria: 'Carnes', nome: 'Peito de Frango 1kg', marcas: ['Sadia', 'Seara', 'Perdigão', 'Copacol', 'Aurora', 'Friboi'],
     precos: {
-      'Assaí Atacadista': { 'Sadia': 16.90, 'Seara': 16.49, 'Perdigão': 15.90, promo: ['Perdigão'] },
-      'Atacadão': { 'Sadia': 17.20, 'Seara': 15.99, 'Perdigão': 16.20, promo: ['Seara'] },
-      'Atacadão Dia a Dia': { 'Sadia': 16.50, 'Seara': 15.89, 'Perdigão': 15.49, promo: ['Perdigão'] },
-      'Tatico': { 'Sadia': 17.90, 'Seara': 16.90, 'Perdigão': 15.79, promo: [] },
-      'Ultrabox': { 'Sadia': 16.80, 'Seara': 16.30, 'Perdigão': 15.99, promo: [] },
-      'Dona de Casa': { 'Sadia': 18.90, 'Seara': 17.90, 'Perdigão': 17.40, promo: [] },
-      'Super Veneza': { 'Sadia': 18.90, 'Seara': 17.90, 'Perdigão': 17.40, promo: [] },
-      'Fort Atacadista': { 'Sadia': 18.90, 'Seara': 17.90, 'Perdigão': 17.40, promo: [] }
+      'Assaí Atacadista': { 'Sadia': 16.90, 'Aurora': 16.60, 'Copacol': 16.40, 'Friboi': 17.30, 'Marfrig': 17.50, 'Minerva': 16.90, 'Mataboi': 16.70, 'Seara': 16.49, 'Perdigão': 15.90, promo: ['Perdigão'] },
+      'Atacadão': { 'Sadia': 17.20, 'Aurora': 16.90, 'Copacol': 16.70, 'Friboi': 17.60, 'Marfrig': 17.80, 'Minerva': 17.20, 'Mataboi': 17.00, 'Seara': 15.99, 'Perdigão': 16.20, promo: ['Seara'] },
+      'Atacadão Dia a Dia': { 'Sadia': 16.50, 'Aurora': 16.20, 'Copacol': 16.00, 'Friboi': 16.90, 'Marfrig': 17.10, 'Minerva': 16.50, 'Mataboi': 16.30, 'Seara': 15.89, 'Perdigão': 15.49, promo: ['Perdigão'] },
+      'Tatico': { 'Sadia': 17.90, 'Aurora': 17.60, 'Copacol': 17.40, 'Friboi': 18.30, 'Marfrig': 18.50, 'Minerva': 17.90, 'Mataboi': 17.70, 'Seara': 16.90, 'Perdigão': 15.79, promo: [] },
+      'Ultrabox': { 'Sadia': 16.80, 'Aurora': 16.50, 'Copacol': 16.30, 'Friboi': 17.20, 'Marfrig': 17.40, 'Minerva': 16.80, 'Mataboi': 16.60, 'Seara': 16.30, 'Perdigão': 15.99, promo: [] },
+      'Dona de Casa': { 'Sadia': 18.90, 'Aurora': 18.60, 'Copacol': 18.40, 'Friboi': 19.30, 'Marfrig': 19.50, 'Minerva': 18.90, 'Mataboi': 18.70, 'Seara': 17.90, 'Perdigão': 17.40, promo: [] },
+      'Super Veneza': { 'Sadia': 18.90, 'Aurora': 18.60, 'Copacol': 18.40, 'Friboi': 19.30, 'Marfrig': 19.50, 'Minerva': 18.90, 'Mataboi': 18.70, 'Seara': 17.90, 'Perdigão': 17.40, promo: [] },
+      'Fort Atacadista': { 'Sadia': 18.90, 'Aurora': 18.60, 'Copacol': 18.40, 'Friboi': 19.30, 'Marfrig': 19.50, 'Minerva': 18.90, 'Mataboi': 18.70, 'Seara': 17.90, 'Perdigão': 17.40, promo: [] }
     }
   },
-  { id: 'carne_moida', categoria: 'Carnes', nome: 'Carne Moída Acém 1kg', marcas: ['Friboi', 'Swift', 'Açougue Local'],
+  { id: 'bife_bovino', categoria: 'Carnes', nome: 'Coxão Mole / Patinho 1kg', marcas: ['Friboi', 'Swift', 'Minerva', 'Mataboi', 'Açougue Local'], precos: { 'Assaí Atacadista': { 'Friboi': 38.90, 'Swift': 37.90, 'Minerva': 36.90, 'Mataboi': 36.50, 'Açougue Local': 35.90, promo: ['Açougue Local'] }, 'Atacadão': { 'Friboi': 39.50, 'Swift': 38.50, 'Minerva': 37.50, 'Mataboi': 37.00, 'Açougue Local': 36.40, promo: [] }, 'Atacadão Dia a Dia': { 'Friboi': 37.90, 'Swift': 36.90, 'Minerva': 35.90, 'Mataboi': 35.50, 'Açougue Local': 34.90, promo: ['Minerva'] }, 'Tatico': { 'Friboi': 39.90, 'Swift': 38.90, 'Minerva': 37.90, 'Mataboi': 37.40, 'Açougue Local': 35.50, promo: [] }, 'Super Veneza': { 'Friboi': 40.90, 'Swift': 39.90, 'Minerva': 38.90, 'Mataboi': 38.40, 'Açougue Local': 36.90, promo: [] }, 'Fort Atacadista': { 'Friboi': 38.50, 'Swift': 37.50, 'Minerva': 36.50, 'Mataboi': 36.10, 'Açougue Local': 35.20, promo: [] } } },
+  { id: 'costela_bovina', categoria: 'Carnes', nome: 'Costela Bovina Minga 1kg', marcas: ['Friboi', 'Swift', 'Minerva', 'Mataboi', 'Açougue Local'], precos: { 'Assaí Atacadista': { 'Friboi': 23.90, 'Swift': 22.90, 'Minerva': 21.90, 'Mataboi': 21.50, 'Açougue Local': 20.90, promo: [] }, 'Atacadão': { 'Friboi': 24.50, 'Swift': 23.50, 'Minerva': 22.50, 'Mataboi': 22.00, 'Açougue Local': 21.40, promo: [] }, 'Atacadão Dia a Dia': { 'Friboi': 22.90, 'Swift': 21.90, 'Minerva': 20.90, 'Mataboi': 20.50, 'Açougue Local': 19.90, promo: ['Açougue Local'] }, 'Tatico': { 'Friboi': 24.90, 'Swift': 23.90, 'Minerva': 22.90, 'Mataboi': 22.40, 'Açougue Local': 20.50, promo: [] }, 'Super Veneza': { 'Friboi': 25.50, 'Swift': 24.50, 'Minerva': 23.50, 'Mataboi': 23.00, 'Açougue Local': 21.90, promo: [] }, 'Fort Atacadista': { 'Friboi': 23.50, 'Swift': 22.50, 'Minerva': 21.50, 'Mataboi': 21.10, 'Açougue Local': 20.40, promo: [] } } },
+  { id: 'carne_moida', categoria: 'Carnes', nome: 'Carne Moída Acém 1kg', marcas: ['Friboi', 'Swift', 'Açougue Local', 'Minerva', 'Mataboi', 'Marfrig'],
     precos: {
-      'Assaí Atacadista': { 'Friboi': 28.90, 'Swift': 27.90, 'Açougue Local': 25.90, promo: ['Açougue Local'] },
-      'Atacadão': { 'Friboi': 28.49, 'Swift': 27.49, 'Açougue Local': 26.40, promo: ['Swift'] },
-      'Atacadão Dia a Dia': { 'Friboi': 27.90, 'Swift': 26.90, 'Açougue Local': 24.99, promo: ['Açougue Local'] },
-      'Tatico': { 'Friboi': 29.50, 'Swift': 28.50, 'Açougue Local': 24.49, promo: ['Açougue Local'] },
-      'Ultrabox': { 'Friboi': 28.70, 'Swift': 27.80, 'Açougue Local': 25.80, promo: [] },
-      'Dona de Casa': { 'Friboi': 31.90, 'Swift': 30.90, 'Açougue Local': 27.90, promo: [] },
-      'Super Veneza': { 'Friboi': 31.90, 'Swift': 30.90, 'Açougue Local': 27.90, promo: [] },
-      'Fort Atacadista': { 'Friboi': 31.90, 'Swift': 30.90, 'Açougue Local': 27.90, promo: [] }
+      'Assaí Atacadista': { 'Friboi': 28.90, 'Marfrig': 29.10, 'Minerva': 28.50, 'Mataboi': 28.30, 'Swift': 27.90, 'Açougue Local': 25.90, promo: ['Açougue Local'] },
+      'Atacadão': { 'Friboi': 28.49, 'Marfrig': 28.69, 'Minerva': 28.09, 'Mataboi': 27.89, 'Swift': 27.49, 'Açougue Local': 26.40, promo: ['Swift'] },
+      'Atacadão Dia a Dia': { 'Friboi': 27.90, 'Marfrig': 28.10, 'Minerva': 27.50, 'Mataboi': 27.30, 'Swift': 26.90, 'Açougue Local': 24.99, promo: ['Açougue Local'] },
+      'Tatico': { 'Friboi': 29.50, 'Marfrig': 29.70, 'Minerva': 29.10, 'Mataboi': 28.90, 'Swift': 28.50, 'Açougue Local': 24.49, promo: ['Açougue Local'] },
+      'Ultrabox': { 'Friboi': 28.70, 'Marfrig': 28.90, 'Minerva': 28.30, 'Mataboi': 28.10, 'Swift': 27.80, 'Açougue Local': 25.80, promo: [] },
+      'Dona de Casa': { 'Friboi': 31.90, 'Marfrig': 32.10, 'Minerva': 31.50, 'Mataboi': 31.30, 'Swift': 30.90, 'Açougue Local': 27.90, promo: [] },
+      'Super Veneza': { 'Friboi': 31.90, 'Marfrig': 32.10, 'Minerva': 31.50, 'Mataboi': 31.30, 'Swift': 30.90, 'Açougue Local': 27.90, promo: [] },
+      'Fort Atacadista': { 'Friboi': 31.90, 'Marfrig': 32.10, 'Minerva': 31.50, 'Mataboi': 31.30, 'Swift': 30.90, 'Açougue Local': 27.90, promo: [] }
     }
   },
   { id: 'batata', categoria: 'Hortifrúti', nome: 'Batata Inglesa 1kg', marcas: ['Comum', 'Lavada', 'Especial'],
@@ -167,31 +169,31 @@
       'Fort Atacadista': { 'Padrão': 5.99, 'Selecionada': 6.99, promo: [] }
     }
   },
-  { id: 'refri', categoria: 'Bebidas', nome: 'Refrigerante Cola 2L', marcas: ['Coca-Cola', 'Pepsi', 'Guaraná Antarctica'],
+  { id: 'refri', categoria: 'Bebidas', nome: 'Refrigerante Cola 2L', marcas: ['Coca-Cola', 'Pepsi', 'Guaraná Antarctica', 'Fanta', 'Sprite', 'Kuat'],
     precos: {
-      'Assaí Atacadista': { 'Coca-Cola': 8.99, 'Pepsi': 7.49, 'Guaraná Antarctica': 7.79, promo: ['Pepsi'] },
-      'Atacadão': { 'Coca-Cola': 8.79, 'Pepsi': 7.29, 'Guaraná Antarctica': 7.59, promo: ['Pepsi'] },
-      'Atacadão Dia a Dia': { 'Coca-Cola': 8.69, 'Pepsi': 7.19, 'Guaraná Antarctica': 7.49, promo: ['Coca-Cola'] },
-      'Tatico': { 'Coca-Cola': 9.19, 'Pepsi': 7.59, 'Guaraná Antarctica': 7.89, promo: [] },
-      'Ultrabox': { 'Coca-Cola': 8.89, 'Pepsi': 7.39, 'Guaraná Antarctica': 7.69, promo: [] },
-      'Dona de Casa': { 'Coca-Cola': 9.79, 'Pepsi': 8.19, 'Guaraná Antarctica': 8.49, promo: [] },
-      'Super Veneza': { 'Coca-Cola': 9.79, 'Pepsi': 8.19, 'Guaraná Antarctica': 8.49, promo: [] },
-      'Fort Atacadista': { 'Coca-Cola': 9.79, 'Pepsi': 8.19, 'Guaraná Antarctica': 8.49, promo: [] }
+      'Assaí Atacadista': { 'Coca-Cola': 8.99, 'Fanta': 8.19, 'Sprite': 8.29, 'Kuat': 7.19, 'Pepsi': 7.49, 'Guaraná Antarctica': 7.79, promo: ['Pepsi'] },
+      'Atacadão': { 'Coca-Cola': 8.79, 'Fanta': 7.99, 'Sprite': 8.09, 'Kuat': 6.99, 'Pepsi': 7.29, 'Guaraná Antarctica': 7.59, promo: ['Pepsi'] },
+      'Atacadão Dia a Dia': { 'Coca-Cola': 8.69, 'Fanta': 7.89, 'Sprite': 7.99, 'Kuat': 6.89, 'Pepsi': 7.19, 'Guaraná Antarctica': 7.49, promo: ['Coca-Cola'] },
+      'Tatico': { 'Coca-Cola': 9.19, 'Fanta': 8.39, 'Sprite': 8.49, 'Kuat': 7.39, 'Pepsi': 7.59, 'Guaraná Antarctica': 7.89, promo: [] },
+      'Ultrabox': { 'Coca-Cola': 8.89, 'Fanta': 8.09, 'Sprite': 8.19, 'Kuat': 7.09, 'Pepsi': 7.39, 'Guaraná Antarctica': 7.69, promo: [] },
+      'Dona de Casa': { 'Coca-Cola': 9.79, 'Fanta': 8.99, 'Sprite': 9.09, 'Kuat': 7.99, 'Pepsi': 8.19, 'Guaraná Antarctica': 8.49, promo: [] },
+      'Super Veneza': { 'Coca-Cola': 9.79, 'Fanta': 8.99, 'Sprite': 9.09, 'Kuat': 7.99, 'Pepsi': 8.19, 'Guaraná Antarctica': 8.49, promo: [] },
+      'Fort Atacadista': { 'Coca-Cola': 9.79, 'Fanta': 8.99, 'Sprite': 9.09, 'Kuat': 7.99, 'Pepsi': 8.19, 'Guaraná Antarctica': 8.49, promo: [] }
     }
   },
-  { id: 'sabao', categoria: 'Limpeza', nome: 'Sabão em Pó 1,6kg', marcas: ['Omo', 'Brilhante', 'Tixan Ypê'],
+  { id: 'sabao', categoria: 'Limpeza', nome: 'Sabão em Pó 1,6kg', marcas: ['Omo', 'Brilhante', 'Tixan Ypê', 'Ariel', 'Surf', 'Urca'],
     precos: {
-      'Assaí Atacadista': { 'Omo': 21.90, 'Brilhante': 16.50, 'Tixan Ypê': 14.90, promo: ['Tixan Ypê'] },
-      'Atacadão': { 'Omo': 19.99, 'Brilhante': 15.90, 'Tixan Ypê': 15.40, promo: ['Omo'] },
-      'Atacadão Dia a Dia': { 'Omo': 20.49, 'Brilhante': 15.49, 'Tixan Ypê': 14.49, promo: ['Tixan Ypê'] },
-      'Tatico': { 'Omo': 22.90, 'Brilhante': 14.99, 'Tixan Ypê': 15.90, promo: ['Brilhante'] },
-      'Ultrabox': { 'Omo': 21.50, 'Brilhante': 16.20, 'Tixan Ypê': 15.10, promo: [] },
-      'Dona de Casa': { 'Omo': 23.50, 'Brilhante': 17.20, 'Tixan Ypê': 16.20, promo: [] },
-      'Super Veneza': { 'Omo': 23.50, 'Brilhante': 17.20, 'Tixan Ypê': 16.20, promo: [] },
-      'Fort Atacadista': { 'Omo': 23.50, 'Brilhante': 17.20, 'Tixan Ypê': 16.20, promo: [] }
+      'Assaí Atacadista': { 'Omo': 21.90, 'Surf': 15.10, 'Urca': 14.40, 'Ariel': 21.40, 'Brilhante': 16.50, 'Tixan Ypê': 14.90, promo: ['Tixan Ypê'] },
+      'Atacadão': { 'Omo': 19.99, 'Surf': 13.19, 'Urca': 12.49, 'Ariel': 19.49, 'Brilhante': 15.90, 'Tixan Ypê': 15.40, promo: ['Omo'] },
+      'Atacadão Dia a Dia': { 'Omo': 20.49, 'Surf': 13.69, 'Urca': 12.99, 'Ariel': 19.99, 'Brilhante': 15.49, 'Tixan Ypê': 14.49, promo: ['Tixan Ypê'] },
+      'Tatico': { 'Omo': 22.90, 'Surf': 16.10, 'Urca': 15.40, 'Ariel': 22.40, 'Brilhante': 14.99, 'Tixan Ypê': 15.90, promo: ['Brilhante'] },
+      'Ultrabox': { 'Omo': 21.50, 'Surf': 14.70, 'Urca': 14.00, 'Ariel': 21.00, 'Brilhante': 16.20, 'Tixan Ypê': 15.10, promo: [] },
+      'Dona de Casa': { 'Omo': 23.50, 'Surf': 16.70, 'Urca': 16.00, 'Ariel': 23.00, 'Brilhante': 17.20, 'Tixan Ypê': 16.20, promo: [] },
+      'Super Veneza': { 'Omo': 23.50, 'Surf': 16.70, 'Urca': 16.00, 'Ariel': 23.00, 'Brilhante': 17.20, 'Tixan Ypê': 16.20, promo: [] },
+      'Fort Atacadista': { 'Omo': 23.50, 'Surf': 16.70, 'Urca': 16.00, 'Ariel': 23.00, 'Brilhante': 17.20, 'Tixan Ypê': 16.20, promo: [] }
     }
   },
-  { id: 'detergente', categoria: 'Limpeza', nome: 'Detergente Líquido 500ml', marcas: ['Ypê', 'Limpol', 'Minuano'],
+  { id: 'detergente', categoria: 'Limpeza', nome: 'Detergente Líquido 500ml', marcas: ['Ypê', 'Limpol', 'Minuano', 'Brilux', 'Odd'],
     precos: {
       'Assaí Atacadista': { 'Ypê': 2.29, 'Limpol': 2.09, 'Minuano': 1.99, promo: ['Minuano'] },
       'Atacadão': { 'Ypê': 2.19, 'Limpol': 1.99, 'Minuano': 2.05, promo: ['Limpol'] },
@@ -215,28 +217,28 @@
       'Fort Atacadista': { 'Qboa': 7.19, 'Ypê': 6.69, 'Candura': 5.89, promo: [] }
     }
   },
-  { id: 'papel', categoria: 'Higiene', nome: 'Papel Higiênico 12un', marcas: ['Neve', 'Personal', 'Fofinho'],
+  { id: 'papel', categoria: 'Higiene', nome: 'Papel Higiênico 12un', marcas: ['Neve', 'Personal', 'Fofinho', 'Dualette', 'Sublime', 'Scott'],
     precos: {
-      'Assaí Atacadista': { 'Neve': 21.90, 'Personal': 17.90, 'Fofinho': 15.49, promo: ['Fofinho'] },
-      'Atacadão': { 'Neve': 20.90, 'Personal': 17.49, 'Fofinho': 15.90, promo: ['Personal'] },
-      'Atacadão Dia a Dia': { 'Neve': 21.40, 'Personal': 16.99, 'Fofinho': 14.99, promo: ['Fofinho'] },
-      'Tatico': { 'Neve': 22.50, 'Personal': 18.20, 'Fofinho': 15.20, promo: [] },
-      'Ultrabox': { 'Neve': 21.80, 'Personal': 17.80, 'Fofinho': 15.60, promo: [] },
-      'Dona de Casa': { 'Neve': 23.90, 'Personal': 19.50, 'Fofinho': 16.90, promo: [] },
-      'Super Veneza': { 'Neve': 23.90, 'Personal': 19.50, 'Fofinho': 16.90, promo: [] },
-      'Fort Atacadista': { 'Neve': 23.90, 'Personal': 19.50, 'Fofinho': 16.90, promo: [] }
+      'Assaí Atacadista': { 'Neve': 21.90, 'Dualette': 19.40, 'Sublime': 17.70, 'Scott': 18.10, 'Personal': 17.90, 'Fofinho': 15.49, promo: ['Fofinho'] },
+      'Atacadão': { 'Neve': 20.90, 'Dualette': 18.40, 'Sublime': 16.70, 'Scott': 17.10, 'Personal': 17.49, 'Fofinho': 15.90, promo: ['Personal'] },
+      'Atacadão Dia a Dia': { 'Neve': 21.40, 'Dualette': 18.90, 'Sublime': 17.20, 'Scott': 17.60, 'Personal': 16.99, 'Fofinho': 14.99, promo: ['Fofinho'] },
+      'Tatico': { 'Neve': 22.50, 'Dualette': 20.00, 'Sublime': 18.30, 'Scott': 18.70, 'Personal': 18.20, 'Fofinho': 15.20, promo: [] },
+      'Ultrabox': { 'Neve': 21.80, 'Dualette': 19.30, 'Sublime': 17.60, 'Scott': 18.00, 'Personal': 17.80, 'Fofinho': 15.60, promo: [] },
+      'Dona de Casa': { 'Neve': 23.90, 'Dualette': 21.40, 'Sublime': 19.70, 'Scott': 20.10, 'Personal': 19.50, 'Fofinho': 16.90, promo: [] },
+      'Super Veneza': { 'Neve': 23.90, 'Dualette': 21.40, 'Sublime': 19.70, 'Scott': 20.10, 'Personal': 19.50, 'Fofinho': 16.90, promo: [] },
+      'Fort Atacadista': { 'Neve': 23.90, 'Dualette': 21.40, 'Sublime': 19.70, 'Scott': 20.10, 'Personal': 19.50, 'Fofinho': 16.90, promo: [] }
     }
   },
-  { id: 'creme_dental', categoria: 'Higiene', nome: 'Creme Dental 90g', marcas: ['Colgate', 'Sorriso', 'Oral-B'],
+  { id: 'creme_dental', categoria: 'Higiene', nome: 'Creme Dental 90g', marcas: ['Colgate', 'Sorriso', 'Oral-B', 'Close-Up', 'Sensodyne'],
     precos: {
-      'Assaí Atacadista': { 'Colgate': 3.99, 'Sorriso': 2.99, 'Oral-B': 3.79, promo: ['Sorriso'] },
-      'Atacadão': { 'Colgate': 3.89, 'Sorriso': 2.89, 'Oral-B': 3.69, promo: [] },
-      'Atacadão Dia a Dia': { 'Colgate': 3.79, 'Sorriso': 2.79, 'Oral-B': 3.59, promo: ['Sorriso'] },
-      'Tatico': { 'Colgate': 4.19, 'Sorriso': 3.09, 'Oral-B': 3.89, promo: [] },
-      'Ultrabox': { 'Colgate': 3.95, 'Sorriso': 2.95, 'Oral-B': 3.75, promo: [] },
-      'Dona de Casa': { 'Colgate': 4.49, 'Sorriso': 3.39, 'Oral-B': 4.19, promo: [] },
-      'Super Veneza': { 'Colgate': 4.49, 'Sorriso': 3.39, 'Oral-B': 4.19, promo: [] },
-      'Fort Atacadista': { 'Colgate': 4.49, 'Sorriso': 3.39, 'Oral-B': 4.19, promo: [] }
+      'Assaí Atacadista': { 'Colgate': 3.99, 'Sensodyne': 11.49, 'Close-Up': 3.39, 'Sorriso': 2.99, 'Oral-B': 3.79, promo: ['Sorriso'] },
+      'Atacadão': { 'Colgate': 3.89, 'Sensodyne': 11.39, 'Close-Up': 3.29, 'Sorriso': 2.89, 'Oral-B': 3.69, promo: [] },
+      'Atacadão Dia a Dia': { 'Colgate': 3.79, 'Sensodyne': 11.29, 'Close-Up': 3.19, 'Sorriso': 2.79, 'Oral-B': 3.59, promo: ['Sorriso'] },
+      'Tatico': { 'Colgate': 4.19, 'Sensodyne': 11.69, 'Close-Up': 3.59, 'Sorriso': 3.09, 'Oral-B': 3.89, promo: [] },
+      'Ultrabox': { 'Colgate': 3.95, 'Sensodyne': 11.45, 'Close-Up': 3.35, 'Sorriso': 2.95, 'Oral-B': 3.75, promo: [] },
+      'Dona de Casa': { 'Colgate': 4.49, 'Sensodyne': 11.99, 'Close-Up': 3.89, 'Sorriso': 3.39, 'Oral-B': 4.19, promo: [] },
+      'Super Veneza': { 'Colgate': 4.49, 'Sensodyne': 11.99, 'Close-Up': 3.89, 'Sorriso': 3.39, 'Oral-B': 4.19, promo: [] },
+      'Fort Atacadista': { 'Colgate': 4.49, 'Sensodyne': 11.99, 'Close-Up': 3.89, 'Sorriso': 3.39, 'Oral-B': 4.19, promo: [] }
     }
   }
 ];
@@ -252,6 +254,9 @@ const RAS_DF = {
   'Sobradinho': ['Atacadão', 'Atacadão Dia a Dia', 'Dona de Casa'],
   'Plano Piloto': ['Assaí Atacadista', 'Dona de Casa', 'Ultrabox']
 };
+
+
+
 
 
 
