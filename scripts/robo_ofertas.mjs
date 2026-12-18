@@ -54,7 +54,7 @@ async function extrairImagensDaPagina(urlBase) {
   }
 
   return [...new Set(todasImagens)]
-    .filter(u => /df/i.test(u) && !/logo|icon|150x150|opengraph|bfi_thumb|Clube|_TO|_ENTORNO/i.test(u))
+    .filter(u => /df/i.test(u) && !/logo|icon|150x150|opengraph|bfi_thumb|Clube|_TO|_ENTORNO|_LEM|_GO\.pdf/i.test(u))
     .slice(0, 10);
 }
 
@@ -69,7 +69,7 @@ async function analisarEncarteComGemini(imgUrl, mercado) {
   const prompt = `Analise este encarte de supermercado (${mercado}, Distrito Federal). Hoje é ${hoje}. Extraia TODOS os produtos da imagem que correspondam ou sejam equivalentes (mesmo tipo e peso aproximado) a algum item deste catálogo: ${JSON.stringify(CATALOGO_REF)}. Exemplos: "Filé de Peito de Frango Seara 1kg" -> id "frango", marca "Seara"; "Linguiça Mista Perdigão 700g" -> id "linguica", marca "Perdigão"; "Flocão de Milho 400g" -> id "flocao"; "Posta de Piramutaba 1kg" -> id "piramutaba". Retorne APENAS um array JSON puro (sem markdown) no formato: [{"produto_id":"id_do_catalogo","marca":"marca_visivel_na_imagem","preco":12.99,"valido_ate":"YYYY-MM-DD"}]. Leia a data de validade no rodapé do encarte (ex: 18 a 21/12/26 -> 2026-12-21); se não achar, use "${padraoValidade}".`;
 
   const hostGoogle = ["generativelanguage", "googleapis", "com"].join(".");
-  const apiUrl = `https://${hostGoogle}/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_KEY}`;
+  const apiUrl = `https://${hostGoogle}/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${GEMINI_KEY}`;
   const resp = await fetch(apiUrl, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
