@@ -49,20 +49,59 @@ function App() {
         .catch(() => { setScanStatus("Câmera indisponível neste dispositivo. Use o envio de imagem."); setCameraAtiva(false); });
     }, 200);
   };
+    const normTxt = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
   const lerImagemEncarte = async (e) => {
     const file = e.target.files[0]; if (!file) return;
     setScanStatus("Lendo imagem do encarte/etiqueta (aguarde)..."); setItensEncarte([]);
     try {
       const { data: { text } } = await Tesseract.recognize(file, "por"); setTextoExtraido(text);
       const achados = [];
+      const ignorar = ["total", "subtotal", "troco", "dinheiro", "cartao", "credito", "debito", "pix", "desconto", "tributos"];
       text.split("\n").map(l => l.trim()).filter(Boolean).forEach(linha => {
+        const lNorm = normTxt(linha);
+        if (ignorar.some(p => lNorm.includes(p))) return;
         const m = linha.match(/(\d{1,3}[,\.]\d{2})/);
-        if (m) { const valor = parseFloat(m[1].replace(",", ".")); const pm = catalogo.find(p => linha.toLowerCase().includes(p.nome.split(" ")[0].toLowerCase())); if (valor > 0.5 && valor < 500) achados.push({ texto: linha, valor, prodId: pm ? pm.id : catalogo[0].id }); }
+        if (m) {
+          const valor = parseFloat(m[1].replace(",", "."));
+          if (valor <= 0.5 || valor >= 500) return;
+          const pm = catalogo.find(p => lNorm.includes(normTxt(p.nome.split(" ")[0])));
+          let marcaDetectada = pm ? pm.marcas[0] : "";
+          if (pm) {
+            const mAchada = pm.marcas.find(mc => lNorm.includes(normTxt(mc)));
+            if (mAchada) marcaDetectada = mAchada;
+          }
+          achados.push({ texto: linha, valor, prodId: pm ? pm.id : catalogo[0].id, prodNome: pm ? pm.nome : "", marca: marcaDetectada, reconhecido: !!pm });
+        }
       });
-      setItensEncarte(achados); setScanStatus(achados.length ? achados.length + " preço(s) detectado(s)!" : "Texto extraído! Confira abaixo.");
+      setItensEncarte(achados);
+      setScanStatus(achados.length ? achados.length + " item(ns) detectado(s)!" : "Nenhum preço encontrado.");
     } catch { setScanStatus("Erro ao ler imagem."); }
   };
-  const aplicarItemEncarte = (item) => { const prod = catalogo.find(p => p.id === item.prodId); if (!prod) return; setFormPreco({ mercado: formPreco.mercado, prodId: prod.id, marca: prod.marcas[0], valor: item.valor.toFixed(2).replace(".", ","), promo: true }); setAbaColab("preco"); mostrarAviso("Preço preenchido! Clique em Salvar."); };
+
+  const aplicarItemEncarte = (item) => {
+    const prod = catalogo.find(p => p.id === item.prodId); if (!prod) return;
+    setFormPreco({ mercado: formPreco.mercado, prodId: prod.id, marca: item.marca || prod.marcas[0], valor: item.valor.toFixed(2).replace(".", ","), promo: true });
+    setAbaColab("preco"); mostrarAviso("Preenchido: " + prod.nome + " (" + (item.marca || prod.marcas[0]) + ")!");
+  };
+
+  const aplicarTodosEncarte = () => {
+    const validos = itensEncarte.filter(i => i.reconhecido);
+    if (!validos.length) return;
+    setCatalogo(prev => prev.map(p => {
+      const match = validos.find(v => v.prodId === p.id);
+      if (!match) return p;
+      const precos = { ...p.precos };
+      const tab = { ...(precos[formPreco.mercado] || {}) };
+      const mc = match.marca || p.marcas[0];
+      tab[mc] = match.valor;
+      tab.promo = [...new Set([...(tab.promo || []), mc])];
+      precos[formPreco.mercado] = tab;
+      return { ...p, precos };
+    }));
+    setItensEncarte([]);
+    mostrarAviso(validos.length + " preço(s) aplicado(s) em " + formPreco.mercado + "!");
+  };
   const sugestoes = busca.trim() ? catalogo.filter(p => p.nome.toLowerCase().includes(busca.toLowerCase()) || p.marcas.some(m => m.toLowerCase().includes(busca.toLowerCase()))) : [];
   const addItem = (id) => { setLista(prev => { const idx = prev.findIndex(i => i.id === id && i.marca === "Qualquer marca"); if (idx > -1) { const c = [...prev]; c[idx].qtd += 1; return c; } return [...prev, { id, marca: "Qualquer marca", qtd: 1 }]; }); setBusca(""); };
   const mudarQtd = (idx, d) => setLista(prev => prev.map((it, i) => i === idx ? { ...it, qtd: it.qtd + d } : it).filter(i => i.qtd > 0));
@@ -105,7 +144,7 @@ function App() {
                 <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2"><h4 className="font-bold text-sm text-slate-800">2. Enviar Imagem de Encarte ou Etiqueta</h4><p className="text-xs text-slate-500">Selecione um print do encarte ou foto da etiqueta para ler os preços.</p><input type="file" accept="image/*" onChange={lerImagemEncarte} className="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-amber-400 file:text-emerald-950 cursor-pointer" /></div>
               </div>
               {scanStatus && <p className="text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-lg">{scanStatus}</p>}
-              {itensEncarte.length > 0 && <div className="space-y-2"><p className="text-xs font-bold text-slate-700">Preços detectados (clique para preencher):</p>{itensEncarte.map((it, i) => <div key={i} className="flex flex-wrap justify-between items-center gap-2 bg-amber-50 border border-amber-200 p-2.5 rounded-lg text-xs"><span className="truncate max-w-md">{it.texto}</span><div className="flex items-center gap-2"><span className="font-extrabold text-emerald-700">{fmt(it.valor)}</span><button onClick={() => aplicarItemEncarte(it)} className="bg-emerald-700 text-white font-bold px-2.5 py-1 rounded">Usar preço</button></div></div>)}</div>}
+              {itensEncarte.length > 0 && <div className="space-y-2"><p className="text-xs font-bold text-slate-700">Itens detectados ({formPreco.mercado}): {itensEncarte.some(x => x.reconhecido) && <button onClick={aplicarTodosEncarte} className="ml-2 bg-emerald-700 text-white px-2.5 py-1 rounded text-xs">Aplicar todos ({itensEncarte.filter(x => x.reconhecido).length})</button>}</p>{itensEncarte.map((it, i) => <div key={i} className="flex flex-wrap justify-between items-center gap-2 bg-amber-50 border border-amber-200 p-2.5 rounded-lg text-xs"><span className="truncate max-w-md">{it.texto}</span><div className="flex items-center gap-2"><span className="font-extrabold text-emerald-700">{fmt(it.valor)}</span><button onClick={() => aplicarItemEncarte(it)} className="bg-emerald-700 text-white font-bold px-2.5 py-1 rounded">Usar preço</button></div></div>)}</div>}
               {textoExtraido && <details className="text-xs text-slate-500"><summary className="cursor-pointer font-semibold">Ver texto lido</summary><pre className="mt-2 p-2.5 bg-slate-100 rounded-lg whitespace-pre-wrap max-h-40 overflow-y-auto">{textoExtraido}</pre></details>}
             </div>
           )}
