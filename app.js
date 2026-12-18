@@ -8,7 +8,7 @@ function App() {
   const [verMista, setVerMista] = useState(false);
   const [modalColab, setModalColab] = useState(false);
   const [abaColab, setAbaColab] = useState("scanner");
-  const [aviso, setAviso] = useState("");
+  const [aviso, setAviso] = useState(""); const [nuvemOk, setNuvemOk] = useState(false); const [validade, setValidade] = useState(() => (new Date(Date.now() + 4 * 86400000).toISOString().split("T")[0]));
   const [scanStatus, setScanStatus] = useState("");
   const [textoExtraido, setTextoExtraido] = useState("");
   const [itensEncarte, setItensEncarte] = useState([]);
@@ -20,6 +20,47 @@ function App() {
   useEffect(() => { localStorage.setItem("rcbl_ra", ra); }, [ra]);
   useEffect(() => { localStorage.setItem("rcbl_lista", JSON.stringify(lista)); }, [lista]);
   useEffect(() => { localStorage.setItem("rcbl_catalogo", JSON.stringify(catalogo)); }, [catalogo]);
+    const aplicarOfertasNuvem = (listaNuvem) => {
+    if (!listaNuvem || !listaNuvem.length) return;
+    setCatalogo(prev => {
+      let base = [...prev];
+      listaNuvem.forEach(of => {
+        const idx = base.findIndex(p => p.id === of.produto_id);
+        if (idx > -1) {
+          const p = { ...base[idx], precos: { ...base[idx].precos } };
+          const tab = { ...(p.precos[of.mercado] || {}) };
+          tab[of.marca] = Number(of.preco);
+          const promos = new Set(tab.promo || []);
+          of.em_promo ? promos.add(of.marca) : promos.delete(of.marca);
+          tab.promo = [...promos];
+          p.precos[of.mercado] = tab;
+          base[idx] = p;
+        }
+      });
+      return base;
+    });
+  };
+
+  useEffect(() => {
+    const hoje = new Date().toISOString().split("T")[0];
+    sb.from("ofertas").select("*").gte("valido_ate", hoje).order("criado_em", { ascending: true })
+      .then(({ data, error }) => {
+        if (!error) { setNuvemOk(true); aplicarOfertasNuvem(data); }
+      });
+  }, []);
+
+  const enviarOfertaNuvem = async (item) => {
+    await sb.from("ofertas").insert([{
+      produto_id: item.prodId,
+      produto_nome: item.prodNome,
+      categoria: item.categoria,
+      marca: item.marca,
+      mercado: item.mercado,
+      preco: item.preco,
+      valido_ate: validade,
+      em_promo: item.promo
+    }]);
+  };
   const mostrarAviso = (msg) => { setAviso(msg); setTimeout(() => setAviso(""), 4000); };
   const fmt = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   const categorias = ["Todas", ...new Set(catalogo.map(p => p.categoria))];
@@ -100,14 +141,14 @@ function App() {
       return { ...p, precos };
     }));
     setItensEncarte([]);
-    mostrarAviso(validos.length + " preço(s) aplicado(s) em " + formPreco.mercado + "!");
+    validos.forEach(v => { const pObj = catalogo.find(x => x.id === v.prodId); enviarOfertaNuvem({ prodId: v.prodId, prodNome: pObj?.nome || "", categoria: pObj?.categoria || "Mercearia", marca: v.marca || pObj?.marcas[0], mercado: formPreco.mercado, preco: v.valor, promo: true }); }); mostrarAviso(validos.length + " oferta(s) salva(s) na nuvem até " + validade.split("-").reverse().join("/") + "!");
   };
   const sugestoes = busca.trim() ? catalogo.filter(p => p.nome.toLowerCase().includes(busca.toLowerCase()) || p.marcas.some(m => m.toLowerCase().includes(busca.toLowerCase()))) : [];
   const addItem = (id) => { setLista(prev => { const idx = prev.findIndex(i => i.id === id && i.marca === "Qualquer marca"); if (idx > -1) { const c = [...prev]; c[idx].qtd += 1; return c; } return [...prev, { id, marca: "Qualquer marca", qtd: 1, pego: false }]; }); setBusca(""); }; const togglePego = (idx) => setLista(prev => prev.map((it, i) => i === idx ? { ...it, pego: !it.pego } : it));
   const mudarQtd = (idx, d) => setLista(prev => prev.map((it, i) => i === idx ? { ...it, qtd: it.qtd + d } : it).filter(i => i.qtd > 0));
   const mudarMarca = (idx, marca) => setLista(prev => prev.map((it, i) => i === idx ? { ...it, marca } : it));
   const limparLista = () => { setLista([]); setAberto(null); setVerMista(false); };
-  const salvarPreco = (e) => { e.preventDefault(); const num = parseFloat(String(formPreco.valor).replace(",", ".")); if (!num || num <= 0) return; setCatalogo(prev => prev.map(p => { if (p.id !== formPreco.prodId) return p; const precos = { ...p.precos }; const tab = { ...(precos[formPreco.mercado] || {}) }; tab[formPreco.marca] = num; const promos = new Set(tab.promo || []); formPreco.promo ? promos.add(formPreco.marca) : promos.delete(formPreco.marca); tab.promo = [...promos]; precos[formPreco.mercado] = tab; return { ...p, precos }; })); setFormPreco(prev => ({ ...prev, valor: "" })); mostrarAviso("Preço atualizado!"); };
+  const salvarPreco = (e) => { e.preventDefault(); const num = parseFloat(String(formPreco.valor).replace(",", ".")); if (!num || num <= 0) return; setCatalogo(prev => prev.map(p => { if (p.id !== formPreco.prodId) return p; const precos = { ...p.precos }; const tab = { ...(precos[formPreco.mercado] || {}) }; tab[formPreco.marca] = num; const promos = new Set(tab.promo || []); formPreco.promo ? promos.add(formPreco.marca) : promos.delete(formPreco.marca); tab.promo = [...promos]; precos[formPreco.mercado] = tab; return { ...p, precos }; })); const pObj = catalogo.find(x => x.id === formPreco.prodId); enviarOfertaNuvem({ prodId: formPreco.prodId, prodNome: pObj?.nome || "", categoria: pObj?.categoria || "Mercearia", marca: formPreco.marca, mercado: formPreco.mercado, preco: num, promo: formPreco.promo }); setFormPreco(prev => ({ ...prev, valor: "" })); mostrarAviso("Salvo na nuvem até " + validade.split("-").reverse().join("/") + "!"); };
   const salvarNovoProduto = (e) => { e.preventDefault(); const num = parseFloat(String(formNovo.valor).replace(",", ".")); const marcas = formNovo.marcasTxt.split(",").map(m => m.trim()).filter(Boolean); if (!formNovo.nome.trim() || !marcas.length || !num || num <= 0) return; const id = "prod_" + Date.now(); const todosMercados = [...new Set(Object.values(RAS_DF).flat())]; const precos = {}; todosMercados.forEach(m => { const tab = { promo: m === formNovo.mercado && formNovo.promo ? [marcas[0]] : [] }; marcas.forEach((mc, i) => { tab[mc] = m === formNovo.mercado && i === 0 ? num : +(num * (1 + i * 0.05)).toFixed(2); }); precos[m] = tab; }); setCatalogo(prev => [...prev, { id, categoria: formNovo.categoria, nome: formNovo.nome.trim(), marcas, precos }]); setFormNovo({ nome: "", categoria: "Mercearia", marcasTxt: "", mercado: formNovo.mercado, valor: "", promo: true }); mostrarAviso("Produto cadastrado!"); };
   const resetarDados = () => { localStorage.removeItem("rcbl_catalogo"); setCatalogo(CATALOGO); mostrarAviso("Catálogo restaurado."); };
   const ranking = useMemo(() => { return (RAS_DF[ra] || []).map(mercado => { let total = 0, promos = 0; const itens = lista.map(item => { const prod = catalogo.find(p => p.id === item.id); if (!prod) return null; const tab = prod.precos[mercado]; let marcaUsada = item.marca; let preco = item.marca === "Qualquer marca" ? Math.min(...prod.marcas.map(m => tab[m])) : tab[item.marca]; if (item.marca === "Qualquer marca") marcaUsada = prod.marcas.find(m => tab[m] === preco); const emPromo = (tab.promo || []).includes(marcaUsada); if (emPromo) promos++; total += preco * item.qtd; return { nome: prod.nome, marcaUsada, qtd: item.qtd, preco, sub: preco * item.qtd, emPromo }; }).filter(Boolean); return { mercado, total, promos, itens }; }).sort((a, b) => a.total - b.total); }, [lista, ra, catalogo]);
@@ -120,7 +161,7 @@ function App() {
     <div className="min-h-screen w-full max-w-[100vw] overflow-x-hidden pb-24">
       <div className="bg-emerald-700 text-white px-3 py-3.5 shadow">
         <div className="max-w-5xl mx-auto flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2.5">
-          <div><h1 className="text-xl sm:text-2xl font-extrabold leading-tight">Feira de Casa <span className="text-amber-300">RCBL</span></h1><p className="text-[11px] sm:text-xs text-emerald-100">Comparador por marca • Distrito Federal</p></div>
+          <div><h1 className="text-xl sm:text-2xl font-extrabold leading-tight">Feira de Casa <span className="text-amber-300">RCBL</span></h1><p className="text-[11px] sm:text-xs text-emerald-100">Comparador por marca • DF {nuvemOk ? "• Nuvem Ativa" : ""}</p></div>
           <div className="flex items-center justify-between gap-2 w-full sm:w-auto">
             <button onClick={() => { setModalColab(!modalColab); if (modalColab) pararCamera(); }} className="bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-xs px-3 py-2 rounded-lg shadow-sm whitespace-nowrap">{modalColab ? "Fechar" : "+ Encarte / Scanner"}</button>
             <div className="bg-emerald-800 px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 min-w-0"><span className="text-xs text-emerald-200">RA:</span><select value={ra} onChange={e => { setRa(e.target.value); setFormPreco(f => ({ ...f, mercado: RAS_DF[e.target.value][0] })); }} className="bg-transparent font-bold text-xs sm:text-sm outline-none cursor-pointer truncate">{Object.keys(RAS_DF).map(r => <option key={r} value={r} className="text-slate-900">{r}</option>)}</select></div>
@@ -136,7 +177,7 @@ function App() {
               <button onClick={() => { pararCamera(); setAbaColab("preco"); }} className={`text-xs font-bold px-2.5 py-1.5 rounded-lg ${abaColab === "preco" ? "bg-emerald-700 text-white" : "bg-slate-100"}`}>Preço</button>
               <button onClick={() => { pararCamera(); setAbaColab("novo"); }} className={`text-xs font-bold px-2.5 py-1.5 rounded-lg ${abaColab === "novo" ? "bg-emerald-700 text-white" : "bg-slate-100"}`}>+ Produto</button>
             </div>
-            <button onClick={resetarDados} className="text-xs text-slate-400 hover:text-rose-600 underline">Restaurar</button>
+            <div className="flex items-center gap-2"><label className="text-[11px] font-bold text-slate-600 flex items-center gap-1">Válido até: <input type="date" value={validade} onChange={e => setValidade(e.target.value)} className="border rounded px-1.5 py-0.5 text-xs" /></label><button onClick={resetarDados} className="text-xs text-slate-400 hover:text-rose-600 underline">Restaurar</button></div>
           </div>
           {abaColab === "scanner" && (
             <div className="space-y-3">
