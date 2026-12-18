@@ -1,4 +1,4 @@
-const CACHE = 'rcbl-v8';
+﻿const CACHE = "rcbl-v202612181235";
 const ASSETS = ['./', './index.html', './dados.js', './app.js', './manifest.json', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS))));
 self.addEventListener('fetch', e => {
