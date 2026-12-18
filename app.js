@@ -66,6 +66,12 @@ function App() {
   const mostrarAviso = (msg) => { setAviso(msg); setTimeout(() => setAviso(""), 4000); };
   const fmt = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   const [mapaAberto, setMapaAberto] = useState(null);
+  const [promptInstalar, setPromptInstalar] = useState(null);
+  const [dicaIos, setDicaIos] = useState(false);
+  const jaInstalado = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
+  const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  useEffect(() => { const h = (e) => { e.preventDefault(); setPromptInstalar(e); }; window.addEventListener("beforeinstallprompt", h); return () => window.removeEventListener("beforeinstallprompt", h); }, []);
+  const instalarApp = async () => { if (promptInstalar) { promptInstalar.prompt(); await promptInstalar.userChoice; setPromptInstalar(null); } else { setDicaIos(true); } };
   const urlRota = (mk) => "https://www.google." + "com/maps/dir/?api=1&destination=" + encodeURIComponent((mk === "Dona de Casa" ? "Dona Mercado Supermercado" : "Supermercado " + mk) + " " + ra + " DF");
   const urlEmbed = (mk) => "https://maps.google." + "com/maps?q=" + encodeURIComponent((mk === "Dona de Casa" ? "Dona Mercado Supermercado" : "Supermercado " + mk) + " " + ra + " DF") + "&t=&z=14&ie=UTF8&iwloc=&output=embed";
   const infoMarcaRA = (prod, m) => {
@@ -187,7 +193,7 @@ function App() {
           </div>
         </div>
       </div>
-      {aviso && <div className="max-w-5xl mx-auto px-3 mt-3"><div className="bg-emerald-100 border border-emerald-400 text-emerald-900 text-xs font-bold px-3 py-2 rounded-xl">{aviso}</div></div>}
+      {dicaIos && <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50" onClick={() => setDicaIos(false)}><div className="bg-white rounded-2xl p-5 max-w-sm text-slate-800 space-y-3 shadow-xl" onClick={e => e.stopPropagation()}><h3 className="font-extrabold text-base text-emerald-900">📲 Como instalar no celular</h3><p className="text-sm">1. Toque nos <b>3 pontinhos (⋮)</b> no alto do navegador (ou no ícone <b>Compartilhar ⬆️</b> no iPhone).</p><p className="text-sm">2. Escolha <b>"Instalar aplicativo"</b> ou <b>"Adicionar à tela inicial"</b>.</p><button onClick={() => setDicaIos(false)} className="w-full bg-emerald-700 text-white font-bold py-2 rounded-xl text-sm">Entendi</button></div></div>}{aviso && <div className="max-w-5xl mx-auto px-3 mt-3"><div className="bg-emerald-100 border border-emerald-400 text-emerald-900 text-xs font-bold px-3 py-2 rounded-xl">{aviso}</div></div>}
       {modalColab && (
         <div className="max-w-5xl mx-auto px-3 mt-3"><div className="bg-white p-4 rounded-2xl shadow-md border-2 border-amber-400">
           <div className="flex flex-wrap justify-between items-center gap-2 mb-3">
@@ -233,6 +239,8 @@ function App() {
   );
 }
 ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+
+
 
 
 
