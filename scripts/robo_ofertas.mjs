@@ -35,28 +35,36 @@ const FONTES_DF = [
 ];
 
 async function extrairImagensDaPagina(urlBase) {
+  let todasImagens = [];
+  try {
+    const apiMedia = urlBase.replace(/\/$/, "") + "/wp-json/wp/v2/media?per_page=12&orderby=date&order=desc";
+    const rApi = await fetch(apiMedia, { headers: { "User-Agent": "Mozilla/5.0" } });
+    if (rApi.ok) {
+      const lista = await rApi.json();
+      lista.forEach(m => { if (m.source_url) todasImagens.push(m.source_url); });
+    }
+  } catch {}
+
   try {
     const res = await fetch(urlBase, { headers: { "User-Agent": "Mozilla/5.0" } });
     const html = await res.text();
-    const linksInternos = [...html.matchAll(/href=["'](https?:\/\/ofertas\.diaadiaatacadista\.com\.br\/[^"'#?]+)["']/gi)]
+    const hrefs = [...html.matchAll(/href=["']([^"'#?]+)["']/gi)]
       .map(m => m[1])
-      .filter(u => /df|brasilia|encarte|oferta|tabloide|fim-de-semana/i.test(u));
+      .filter(u => /df|brasilia|dia-a-dia|encarte|oferta/i.test(u))
+      .map(u => u.startsWith("http") ? u : urlBase.replace(/\/$/, "") + "/" + u.replace(/^\//, ""));
 
-    const paginasParaLer = [...new Set([urlBase, ...linksInternos])].slice(0, 5);
-    let todasImagens = [];
-
-    for (const pag of paginasParaLer) {
-      const rPag = pag === urlBase ? html : await (await fetch(pag, { headers: { "User-Agent": "Mozilla/5.0" } })).text();
-      const imgs = [...rPag.matchAll(/https?:\/\/[^"'\s>]+\/wp-content\/uploads\/[^"'\s>]+\.(?:jpg|jpeg|png|webp)/gi)]
-        .map(m => m[0])
-        .filter(u => !/logo|icon|150x150|opengraph|bfi_thumb|Clube/i.test(u));
+    for (const pag of [...new Set(hrefs)].slice(0, 4)) {
+      const rPag = await (await fetch(pag, { headers: { "User-Agent": "Mozilla/5.0" } })).text();
+      const imgs = [...rPag.matchAll(/https?:\/\/[^"'\s>]+\/wp-content\/uploads\/[^"'\s>]+\.(?:jpg|jpeg|png|webp)/gi)].map(m => m[0]);
       todasImagens.push(...imgs);
     }
-    return [...new Set(todasImagens)].slice(0, 10);
   } catch (e) {
-    console.log("Aviso ao acessar fonte:", urlBase, e.message);
-    return [];
+    console.log("Aviso HTML:", e.message);
   }
+
+  return [...new Set(todasImagens)]
+    .filter(u => !/logo|icon|150x150|opengraph|bfi_thumb|Clube|image\.png|image-2\.png/i.test(u))
+    .slice(0, 8);
 }
 
 async function analisarEncarteComGemini(imgUrl, mercado) {
@@ -91,7 +99,7 @@ Se a validade não estiver legível na imagem, use "${padraoValidade}". Se nenhu
   const json = await resp.json();
   const txt = json?.candidates?.[0]?.content?.parts?.[0]?.text || "[]";
   const limpo = txt.replace(/```json|```/g, "").trim();
-  try { return JSON.parse(limpo); } catch { return []; }
+  try { const parsed = JSON.parse(limpo); console.log("IA retornou:", parsed.length, "item(ns)"); return parsed; } catch { console.log("Resposta bruta IA:", limpo.slice(0, 200)); return []; }
 }
 
 async function salvarNoSupabase(itens, mercado) {
