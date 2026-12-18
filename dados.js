@@ -1,5 +1,5 @@
 ﻿const CATALOGO = [
-  { id: 'arroz', categoria: 'Mercearia', nome: 'Arroz Branco 5kg', marcas: ['Tio João', 'Camil', 'Cristal'],
+  { id: 'arroz', categoria: 'Mercearia', nome: 'Arroz Branco 5kg', marcas: ['Tio João', 'Camil', 'Cristal', 'Paiol', 'Urbano', 'Prato Fino', 'Namorado'],
     precos: {
       'Assaí Atacadista': { 'Tio João': 27.90, 'Camil': 25.50, 'Cristal': 21.90, promo: ['Cristal'] },
       'Atacadão': { 'Tio João': 26.80, 'Camil': 24.90, 'Cristal': 22.40, promo: ['Tio João', 'Camil'] },
@@ -11,7 +11,7 @@
       'Fort Atacadista': { 'Tio João': 29.50, 'Camil': 27.20, 'Cristal': 23.50, promo: [] }
     }
   },
-  { id: 'feijao', categoria: 'Mercearia', nome: 'Feijão Carioca 1kg', marcas: ['Kicaldo', 'Camil', 'Broto Legal'],
+  { id: 'feijao', categoria: 'Mercearia', nome: 'Feijão Carioca 1kg', marcas: ['Kicaldo', 'Camil', 'Broto Legal', 'Tio Jorge', 'Caldo Bom', 'Namorado'],
     precos: {
       'Assaí Atacadista': { 'Kicaldo': 6.49, 'Camil': 7.20, 'Broto Legal': 7.80, promo: ['Kicaldo'] },
       'Atacadão': { 'Kicaldo': 6.79, 'Camil': 6.99, 'Broto Legal': 7.50, promo: [] },
@@ -23,7 +23,7 @@
       'Fort Atacadista': { 'Kicaldo': 7.10, 'Camil': 6.89, 'Broto Legal': 7.99, promo: [] }
     }
   },
-  { id: 'oleo', categoria: 'Mercearia', nome: 'Óleo de Soja 900ml', marcas: ['Soya', 'Liza', 'Concordia'],
+  { id: 'oleo', categoria: 'Mercearia', nome: 'Óleo de Soja 900ml', marcas: ['Soya', 'Liza', 'Concordia', 'Vila Velha', 'Cocamar'],
     precos: {
       'Assaí Atacadista': { 'Soya': 6.49, 'Liza': 6.79, 'Concordia': 6.19, promo: ['Concordia'] },
       'Atacadão': { 'Soya': 6.39, 'Liza': 6.69, 'Concordia': 6.29, promo: ['Soya'] },
@@ -35,14 +35,14 @@
       'Fort Atacadista': { 'Soya': 6.99, 'Liza': 7.19, 'Concordia': 6.69, promo: [] }
     }
   },
-  { id: 'cafe', categoria: 'Mercearia', nome: 'Café Torrado 500g', marcas: ['Pilão', 'Melitta', '3 Corações', 'Café do Sítio'],
+  { id: 'cafe', categoria: 'Mercearia', nome: 'Café Torrado 500g', marcas: ['Pilão', 'Melitta', '3 Corações', 'Café do Sítio', 'Caboclo', 'Utam', 'Santa Clara', 'Baggio'],
     precos: {
-      'Assaí Atacadista': { 'Pilão': 17.90, 'Melitta': 18.20, '3 Corações': 16.90, 'Café do Sítio': 15.90, promo: ['3 Corações', 'Café do Sítio'] },
+      'Assaí Atacadista': { 'Pilão': 17.90, 'Melitta': 18.20, '3 Corações': 16.90, 'Café do Sítio': 15.90, promo: ['3 Corações', 'Café do Sítio', 'Caboclo', 'Utam', 'Santa Clara', 'Baggio'] },
       'Atacadão': { 'Pilão': 16.49, 'Melitta': 17.50, '3 Corações': 17.20, 'Café do Sítio': 15.90, promo: ['Pilão'] },
-      'Atacadão Dia a Dia': { 'Pilão': 16.90, 'Melitta': 17.10, '3 Corações': 16.49, 'Café do Sítio': 15.90, promo: ['3 Corações', 'Café do Sítio'] },
+      'Atacadão Dia a Dia': { 'Pilão': 16.90, 'Melitta': 17.10, '3 Corações': 16.49, 'Café do Sítio': 15.90, promo: ['3 Corações', 'Café do Sítio', 'Caboclo', 'Utam', 'Santa Clara', 'Baggio'] },
       'Tatico': { 'Pilão': 18.50, 'Melitta': 16.80, '3 Corações': 17.90, 'Café do Sítio': 15.90, promo: ['Melitta'] },
       'Ultrabox': { 'Pilão': 17.40, 'Melitta': 17.80, '3 Corações': 16.99, 'Café do Sítio': 15.90, promo: [] },
-      'Dona de Casa': { 'Pilão': 18.90, 'Melitta': 18.90, '3 Corações': 16.49, 'Café do Sítio': 15.90, promo: ['3 Corações', 'Café do Sítio'] },
+      'Dona de Casa': { 'Pilão': 18.90, 'Melitta': 18.90, '3 Corações': 16.49, 'Café do Sítio': 15.90, promo: ['3 Corações', 'Café do Sítio', 'Caboclo', 'Utam', 'Santa Clara', 'Baggio'] },
       'Super Veneza': { 'Pilão': 18.90, 'Melitta': 18.90, '3 Corações': 16.49, 'Café do Sítio': 15.90, promo: [] },
       'Fort Atacadista': { 'Pilão': 18.90, 'Melitta': 18.90, '3 Corações': 16.49, 'Café do Sítio': 15.90, promo: [] }
     }
@@ -83,7 +83,7 @@
       'Fort Atacadista': { 'Heinz': 3.19, 'Fugini': 2.19, 'Quero': 2.09, promo: [] }
     }
   },
-  { id: 'leite', categoria: 'Laticínios', nome: 'Leite Integral 1L', marcas: ['Itambé', 'Piracanjuba', 'Italac'],
+  { id: 'leite', categoria: 'Laticínios', nome: 'Leite Integral 1L', marcas: ['Itambé', 'Piracanjuba', 'Italac', 'Ninho', 'Elegê', 'Parmalat', 'Jussara'],
     precos: {
       'Assaí Atacadista': { 'Itambé': 4.69, 'Piracanjuba': 4.59, 'Italac': 4.19, promo: ['Italac'] },
       'Atacadão': { 'Itambé': 4.49, 'Piracanjuba': 4.39, 'Italac': 4.29, promo: ['Piracanjuba'] },
@@ -252,5 +252,6 @@ const RAS_DF = {
   'Sobradinho': ['Atacadão', 'Atacadão Dia a Dia', 'Dona de Casa'],
   'Plano Piloto': ['Assaí Atacadista', 'Dona de Casa', 'Ultrabox']
 };
+
 
 
