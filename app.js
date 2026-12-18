@@ -50,7 +50,7 @@ function App() {
   }, []);
 
   const enviarOfertaNuvem = async (item) => {
-    await sb.from("ofertas").insert([{
+    await sb.from("ofertas").upsert([{ 
       produto_id: item.prodId,
       produto_nome: item.prodNome,
       categoria: item.categoria,
@@ -58,8 +58,7 @@ function App() {
       mercado: item.mercado,
       preco: item.preco,
       valido_ate: validade,
-      em_promo: item.promo
-    }]);
+      em_promo: item.promo }], { onConflict: "produto_id,marca,mercado" });
   };
   const mostrarAviso = (msg) => { setAviso(msg); setTimeout(() => setAviso(""), 4000); };
   const fmt = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });

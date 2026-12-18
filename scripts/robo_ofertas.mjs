@@ -92,7 +92,7 @@ async function analisarEncarteComGemini(imgUrl, mercado) {
 async function salvarNoSupabase(itens, mercado) {
   for (const it of itens) {
     const ref = CATALOGO_REF.find(c => c.id === it.produto_id);
-    if (!ref || !it.preco || it.preco <= 0) continue;
+    const hojeStr = new Date().toISOString().split("T")[0]; if (!ref || !it.preco || it.preco <= 0 || (it.valido_ate && it.valido_ate < hojeStr)) continue;
     const payload = {
       produto_id: ref.id,
       produto_nome: ref.nome,
@@ -103,13 +103,13 @@ async function salvarNoSupabase(itens, mercado) {
       valido_ate: it.valido_ate,
       em_promo: true
     };
-    const res = await fetch(`${SB_URL}/rest/v1/ofertas`, {
+    const res = await fetch(`${SB_URL}/rest/v1/ofertas?on_conflict=produto_id,marca,mercado`, {
       method: "POST",
       headers: {
         "apikey": SB_KEY,
         "Authorization": `Bearer ${SB_KEY}`,
         "Content-Type": "application/json",
-        "Prefer": "return=minimal"
+        "Prefer": "resolution=merge-duplicates,return=minimal"
       },
       body: JSON.stringify(payload)
     });
