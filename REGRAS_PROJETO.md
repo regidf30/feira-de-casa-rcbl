@@ -7,4 +7,4 @@
    - Sempre checar com `.Contains()` se o trecho alvo existe (e se não há variáveis duplicadas) antes de gravar o arquivo.
    - Sempre atualizar a versão do script no `index.html` (`app.js?v=fixXX`) e o cache no `sw.js` (`rcbl-v...`) junto com qualquer alteração no `app.js`.
 3. **Links do Projeto:**
-   - Exibir o endereço completo sempre em bloco de código (`https://github.io`) para evitar que o link seja encurtado para `github.io`.
+   - Exibir o endereço completo sempre em bloco de código (`https://regidf30.github.io`) para evitar que o link seja encurtado para `github.io`.
