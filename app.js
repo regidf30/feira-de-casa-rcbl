@@ -1,4 +1,4 @@
-﻿const { useState, useMemo, useEffect, useRef } = React;
+const { useState, useMemo, useEffect, useRef } = React;
 function App() {
   const [ra, setRa] = useState(() => localStorage.getItem("rcbl_ra") || "Ceilândia");
   const [catalogo, setCatalogo] = useState(() => {
@@ -66,6 +66,11 @@ function App() {
   const mostrarAviso = (msg) => { setAviso(msg); setTimeout(() => setAviso(""), 4000); };
   const fmt = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   const [mapaAberto, setMapaAberto] = useState(null);
+  const [promptInstalar, setPromptInstalar] = useState(null);
+  const [dicaIos, setDicaIos] = useState(false);
+  const jaInstalado = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
+  useEffect(() => { const h = (e) => { e.preventDefault(); setPromptInstalar(e); }; window.addEventListener("beforeinstallprompt", h); return () => window.removeEventListener("beforeinstallprompt", h); }, []);
+  const instalarApp = async () => { if (promptInstalar) { promptInstalar.prompt(); await promptInstalar.userChoice; setPromptInstalar(null); } else { setDicaIos(true); } };
   const [promptInstalar, setPromptInstalar] = useState(null);
   const [dicaIos, setDicaIos] = useState(false);
   const jaInstalado = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
@@ -188,12 +193,12 @@ function App() {
         <div className="max-w-5xl mx-auto flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2.5">
           <div><h1 className="text-xl sm:text-2xl font-extrabold leading-tight">Feira de Casa <span className="text-amber-300">RCBL</span></h1><p className="text-[11px] sm:text-xs text-emerald-100">Comparador por marca • DF {nuvemOk ? "• Nuvem Ativa" : ""}</p></div>
           <div className="flex items-center justify-between gap-2 w-full sm:w-auto">
-            <button onClick={() => { setModalColab(!modalColab); if (modalColab) pararCamera(); }} className="bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-xs px-3 py-2 rounded-lg shadow-sm whitespace-nowrap">{modalColab ? "Fechar" : "+ Encarte / Scanner"}</button>
+            {!jaInstalado && <button onClick={instalarApp} className="bg-white text-emerald-900 hover:bg-emerald-50 font-extrabold text-xs px-3 py-2 rounded-lg shadow-sm whitespace-nowrap">📲 Instalar App</button>}<button onClick={() => { setModalColab(!modalColab); if (modalColab) pararCamera(); }} className="bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-xs px-3 py-2 rounded-lg shadow-sm whitespace-nowrap">{modalColab ? "Fechar" : "+ Encarte / Scanner"}</button>
             <div className="bg-emerald-800 px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 min-w-0"><span className="text-xs text-emerald-200">RA:</span><select value={ra} onChange={e => { setRa(e.target.value); setFormPreco(f => ({ ...f, mercado: RAS_DF[e.target.value][0] })); }} className="bg-transparent font-bold text-xs sm:text-sm outline-none cursor-pointer truncate">{Object.keys(RAS_DF).map(r => <option key={r} value={r} className="text-slate-900">{r}</option>)}</select></div>
           </div>
         </div>
       </div>
-      {dicaIos && <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50" onClick={() => setDicaIos(false)}><div className="bg-white rounded-2xl p-5 max-w-sm text-slate-800 space-y-3 shadow-xl" onClick={e => e.stopPropagation()}><h3 className="font-extrabold text-base text-emerald-900">📲 Como instalar no celular</h3><p className="text-sm">1. Toque nos <b>3 pontinhos (⋮)</b> no alto do navegador (ou no ícone <b>Compartilhar ⬆️</b> no iPhone).</p><p className="text-sm">2. Escolha <b>"Instalar aplicativo"</b> ou <b>"Adicionar à tela inicial"</b>.</p><button onClick={() => setDicaIos(false)} className="w-full bg-emerald-700 text-white font-bold py-2 rounded-xl text-sm">Entendi</button></div></div>}{aviso && <div className="max-w-5xl mx-auto px-3 mt-3"><div className="bg-emerald-100 border border-emerald-400 text-emerald-900 text-xs font-bold px-3 py-2 rounded-xl">{aviso}</div></div>}
+      {dicaIos && <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50" onClick={() => setDicaIos(false)}><div className="bg-white rounded-2xl p-5 max-w-sm text-slate-800 space-y-3 shadow-xl" onClick={e => e.stopPropagation()}><h3 className="font-extrabold text-base text-emerald-900">📲 Como instalar no celular</h3><p className="text-sm">1. Toque nos <b>3 pontinhos (⋮)</b> no alto do navegador (ou no ícone <b>Compartilhar ⬆️</b> no iPhone).</p><p className="text-sm">2. Escolha <b>"Instalar aplicativo"</b> ou <b>"Adicionar à tela inicial"</b>.</p><button onClick={() => setDicaIos(false)} className="w-full bg-emerald-700 text-white font-bold py-2 rounded-xl text-sm">Entendi</button></div></div>}{dicaIos && <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50" onClick={() => setDicaIos(false)}><div className="bg-white rounded-2xl p-5 max-w-sm text-slate-800 space-y-3 shadow-xl" onClick={e => e.stopPropagation()}><h3 className="font-extrabold text-base text-emerald-900">📲 Como instalar no celular</h3><p className="text-sm">1. Toque nos <b>3 pontinhos (⋮)</b> no alto do navegador (ou no ícone <b>Compartilhar ⬆️</b> no iPhone).</p><p className="text-sm">2. Escolha <b>"Instalar aplicativo"</b> ou <b>"Adicionar à tela inicial"</b>.</p><button onClick={() => setDicaIos(false)} className="w-full bg-emerald-700 text-white font-bold py-2 rounded-xl text-sm">Entendi</button></div></div>}{aviso && <div className="max-w-5xl mx-auto px-3 mt-3"><div className="bg-emerald-100 border border-emerald-400 text-emerald-900 text-xs font-bold px-3 py-2 rounded-xl">{aviso}</div></div>}
       {modalColab && (
         <div className="max-w-5xl mx-auto px-3 mt-3"><div className="bg-white p-4 rounded-2xl shadow-md border-2 border-amber-400">
           <div className="flex flex-wrap justify-between items-center gap-2 mb-3">
