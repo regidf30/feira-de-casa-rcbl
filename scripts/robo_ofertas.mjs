@@ -54,7 +54,7 @@ async function extrairImagensDaPagina(urlBase) {
   }
 
   return [...new Set(todasImagens)]
-    .filter(u => /df|brasilia/i.test(u) && !/logo|icon|150x150|opengraph|bfi_thumb|Clube|LEM|GURUPI/i.test(u))
+    .filter(u => /df/i.test(u) && !/logo|icon|150x150|opengraph|bfi_thumb|Clube|_TO|_ENTORNO/i.test(u))
     .slice(0, 10);
 }
 
@@ -83,10 +83,10 @@ async function analisarEncarteComGemini(imgUrl, mercado) {
     })
   });
 
-  const json = await resp.json();
+  const json = await resp.json(); if (!resp.ok) console.log("Erro Gemini HTTP " + resp.status + ":", JSON.stringify(json).slice(0, 250));
   const txt = json?.candidates?.[0]?.content?.parts?.[0]?.text || "[]";
   const limpo = txt.replace(/```json|```/g, "").trim();
-  try { const parsed = JSON.parse(limpo); console.log("IA retornou:", parsed.length, "item(ns)"); return parsed; } catch { console.log("Resposta bruta IA:", limpo.slice(0, 200)); return []; }
+  try { const parsed = JSON.parse(limpo); console.log("IA retornou:", parsed.length, "item(ns)", parsed.length ? JSON.stringify(parsed) : ""); return parsed; } catch { console.log("Resposta bruta IA:", limpo.slice(0, 200)); return []; }
 }
 
 async function salvarNoSupabase(itens, mercado) {
