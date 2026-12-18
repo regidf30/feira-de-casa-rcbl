@@ -69,11 +69,6 @@ function App() {
   const [promptInstalar, setPromptInstalar] = useState(null);
   const [dicaIos, setDicaIos] = useState(false);
   const jaInstalado = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
-  useEffect(() => { const h = (e) => { e.preventDefault(); setPromptInstalar(e); }; window.addEventListener("beforeinstallprompt", h); return () => window.removeEventListener("beforeinstallprompt", h); }, []);
-  const instalarApp = async () => { if (promptInstalar) { promptInstalar.prompt(); await promptInstalar.userChoice; setPromptInstalar(null); } else { setDicaIos(true); } };
-  const [promptInstalar, setPromptInstalar] = useState(null);
-  const [dicaIos, setDicaIos] = useState(false);
-  const jaInstalado = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
   const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
   useEffect(() => { const h = (e) => { e.preventDefault(); setPromptInstalar(e); }; window.addEventListener("beforeinstallprompt", h); return () => window.removeEventListener("beforeinstallprompt", h); }, []);
   const instalarApp = async () => { if (promptInstalar) { promptInstalar.prompt(); await promptInstalar.userChoice; setPromptInstalar(null); } else { setDicaIos(true); } };
