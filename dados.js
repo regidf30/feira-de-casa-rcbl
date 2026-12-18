@@ -1,50 +1,214 @@
-﻿const CATALOGO = [
-  { id: 'arroz', nome: 'Arroz Branco 5kg', marcas: ['Tio João', 'Camil', 'Cristal'],
+const CATALOGO = [
+  { id: 'arroz', categoria: 'Mercearia', nome: 'Arroz Branco 5kg', marcas: ['Tio João', 'Camil', 'Cristal'],
     precos: {
       'Assaí Atacadista': { 'Tio João': 27.90, 'Camil': 25.50, 'Cristal': 21.90, promo: ['Cristal'] },
       'Atacadão': { 'Tio João': 26.80, 'Camil': 24.90, 'Cristal': 22.40, promo: ['Tio João', 'Camil'] },
+      'Atacadão Dia a Dia': { 'Tio João': 26.49, 'Camil': 24.50, 'Cristal': 21.49, promo: ['Cristal', 'Camil'] },
       'Tatico': { 'Tio João': 28.90, 'Camil': 26.90, 'Cristal': 20.99, promo: ['Cristal'] },
+      'Ultrabox': { 'Tio João': 27.50, 'Camil': 25.90, 'Cristal': 22.10, promo: [] },
       'Dona de Casa': { 'Tio João': 29.50, 'Camil': 27.20, 'Cristal': 23.50, promo: [] }
     }
   },
-  { id: 'feijao', nome: 'Feijão Carioca 1kg', marcas: ['Kicaldo', 'Camil', 'Broto Legal'],
+  { id: 'feijao', categoria: 'Mercearia', nome: 'Feijão Carioca 1kg', marcas: ['Kicaldo', 'Camil', 'Broto Legal'],
     precos: {
       'Assaí Atacadista': { 'Kicaldo': 6.49, 'Camil': 7.20, 'Broto Legal': 7.80, promo: ['Kicaldo'] },
       'Atacadão': { 'Kicaldo': 6.79, 'Camil': 6.99, 'Broto Legal': 7.50, promo: [] },
+      'Atacadão Dia a Dia': { 'Kicaldo': 6.29, 'Camil': 6.89, 'Broto Legal': 7.40, promo: ['Kicaldo'] },
       'Tatico': { 'Kicaldo': 5.99, 'Camil': 7.40, 'Broto Legal': 7.90, promo: ['Kicaldo'] },
+      'Ultrabox': { 'Kicaldo': 6.59, 'Camil': 7.10, 'Broto Legal': 7.60, promo: [] },
       'Dona de Casa': { 'Kicaldo': 7.10, 'Camil': 6.89, 'Broto Legal': 7.99, promo: ['Camil'] }
     }
   },
-  { id: 'cafe', nome: 'Café Torrado 500g', marcas: ['Pilão', 'Melitta', '3 Corações'],
+  { id: 'oleo', categoria: 'Mercearia', nome: 'Óleo de Soja 900ml', marcas: ['Soya', 'Liza', 'Concordia'],
+    precos: {
+      'Assaí Atacadista': { 'Soya': 6.49, 'Liza': 6.79, 'Concordia': 6.19, promo: ['Concordia'] },
+      'Atacadão': { 'Soya': 6.39, 'Liza': 6.69, 'Concordia': 6.29, promo: ['Soya'] },
+      'Atacadão Dia a Dia': { 'Soya': 6.29, 'Liza': 6.59, 'Concordia': 5.99, promo: ['Concordia'] },
+      'Tatico': { 'Soya': 6.59, 'Liza': 6.89, 'Concordia': 6.15, promo: [] },
+      'Ultrabox': { 'Soya': 6.45, 'Liza': 6.75, 'Concordia': 6.25, promo: [] },
+      'Dona de Casa': { 'Soya': 6.99, 'Liza': 7.19, 'Concordia': 6.69, promo: [] }
+    }
+  },
+  { id: 'cafe', categoria: 'Mercearia', nome: 'Café Torrado 500g', marcas: ['Pilão', 'Melitta', '3 Corações'],
     precos: {
       'Assaí Atacadista': { 'Pilão': 17.90, 'Melitta': 18.20, '3 Corações': 16.90, promo: ['3 Corações'] },
       'Atacadão': { 'Pilão': 16.49, 'Melitta': 17.50, '3 Corações': 17.20, promo: ['Pilão'] },
+      'Atacadão Dia a Dia': { 'Pilão': 16.90, 'Melitta': 17.10, '3 Corações': 16.49, promo: ['3 Corações'] },
       'Tatico': { 'Pilão': 18.50, 'Melitta': 16.80, '3 Corações': 17.90, promo: ['Melitta'] },
+      'Ultrabox': { 'Pilão': 17.40, 'Melitta': 17.80, '3 Corações': 16.99, promo: [] },
       'Dona de Casa': { 'Pilão': 18.90, 'Melitta': 18.90, '3 Corações': 16.49, promo: ['3 Corações'] }
     }
   },
-  { id: 'leite', nome: 'Leite Integral 1L', marcas: ['Itambé', 'Piracanjuba', 'Italac'],
+  { id: 'acucar', categoria: 'Mercearia', nome: 'Açúcar Cristal 5kg', marcas: ['União', 'Cristal', 'Itamarati'],
+    precos: {
+      'Assaí Atacadista': { 'União': 19.90, 'Cristal': 17.90, 'Itamarati': 17.49, promo: ['Itamarati'] },
+      'Atacadão': { 'União': 19.49, 'Cristal': 17.50, 'Itamarati': 17.80, promo: ['Cristal'] },
+      'Atacadão Dia a Dia': { 'União': 18.99, 'Cristal': 17.29, 'Itamarati': 17.19, promo: ['Itamarati'] },
+      'Tatico': { 'União': 20.50, 'Cristal': 18.20, 'Itamarati': 16.99, promo: ['Itamarati'] },
+      'Ultrabox': { 'União': 19.80, 'Cristal': 17.99, 'Itamarati': 17.60, promo: [] },
+      'Dona de Casa': { 'União': 21.50, 'Cristal': 19.20, 'Itamarati': 18.90, promo: [] }
+    }
+  },
+  { id: 'macarrao', categoria: 'Mercearia', nome: 'Macarrão Espaguete 500g', marcas: ['Barilla', 'Galo', 'Vilma'],
+    precos: {
+      'Assaí Atacadista': { 'Barilla': 5.49, 'Galo': 3.79, 'Vilma': 3.49, promo: ['Vilma'] },
+      'Atacadão': { 'Barilla': 5.29, 'Galo': 3.69, 'Vilma': 3.59, promo: ['Galo'] },
+      'Atacadão Dia a Dia': { 'Barilla': 5.19, 'Galo': 3.49, 'Vilma': 3.29, promo: ['Vilma'] },
+      'Tatico': { 'Barilla': 5.79, 'Galo': 3.89, 'Vilma': 3.39, promo: [] },
+      'Ultrabox': { 'Barilla': 5.39, 'Galo': 3.75, 'Vilma': 3.55, promo: [] },
+      'Dona de Casa': { 'Barilla': 5.99, 'Galo': 4.19, 'Vilma': 3.89, promo: [] }
+    }
+  },
+  { id: 'molho', categoria: 'Mercearia', nome: 'Molho de Tomate 300g', marcas: ['Heinz', 'Fugini', 'Quero'],
+    precos: {
+      'Assaí Atacadista': { 'Heinz': 2.79, 'Fugini': 1.89, 'Quero': 1.79, promo: ['Quero'] },
+      'Atacadão': { 'Heinz': 2.69, 'Fugini': 1.79, 'Quero': 1.85, promo: ['Fugini'] },
+      'Atacadão Dia a Dia': { 'Heinz': 2.59, 'Fugini': 1.69, 'Quero': 1.65, promo: ['Quero', 'Fugini'] },
+      'Tatico': { 'Heinz': 2.89, 'Fugini': 1.95, 'Quero': 1.75, promo: [] },
+      'Ultrabox': { 'Heinz': 2.75, 'Fugini': 1.85, 'Quero': 1.80, promo: [] },
+      'Dona de Casa': { 'Heinz': 3.19, 'Fugini': 2.19, 'Quero': 2.09, promo: [] }
+    }
+  },
+  { id: 'leite', categoria: 'Laticínios', nome: 'Leite Integral 1L', marcas: ['Itambé', 'Piracanjuba', 'Italac'],
     precos: {
       'Assaí Atacadista': { 'Itambé': 4.69, 'Piracanjuba': 4.59, 'Italac': 4.19, promo: ['Italac'] },
       'Atacadão': { 'Itambé': 4.49, 'Piracanjuba': 4.39, 'Italac': 4.29, promo: ['Piracanjuba'] },
+      'Atacadão Dia a Dia': { 'Itambé': 4.55, 'Piracanjuba': 4.45, 'Italac': 4.09, promo: ['Italac'] },
       'Tatico': { 'Itambé': 4.89, 'Piracanjuba': 4.79, 'Italac': 3.99, promo: ['Italac'] },
+      'Ultrabox': { 'Itambé': 4.65, 'Piracanjuba': 4.50, 'Italac': 4.25, promo: [] },
       'Dona de Casa': { 'Itambé': 4.99, 'Piracanjuba': 4.69, 'Italac': 4.49, promo: [] }
     }
   },
-  { id: 'sabao', nome: 'Sabão em Pó 1,6kg', marcas: ['Omo', 'Brilhante', 'Tixan Ypê'],
+  { id: 'manteiga', categoria: 'Laticínios', nome: 'Manteiga c/ Sal 200g', marcas: ['Itambé', 'Aviação', 'Piracanjuba'],
+    precos: {
+      'Assaí Atacadista': { 'Itambé': 9.90, 'Aviação': 11.90, 'Piracanjuba': 9.49, promo: ['Piracanjuba'] },
+      'Atacadão': { 'Itambé': 9.79, 'Aviação': 11.49, 'Piracanjuba': 9.69, promo: ['Itambé'] },
+      'Atacadão Dia a Dia': { 'Itambé': 9.49, 'Aviação': 11.29, 'Piracanjuba': 9.29, promo: ['Piracanjuba'] },
+      'Tatico': { 'Itambé': 10.20, 'Aviação': 12.20, 'Piracanjuba': 9.89, promo: [] },
+      'Ultrabox': { 'Itambé': 9.85, 'Aviação': 11.79, 'Piracanjuba': 9.59, promo: [] },
+      'Dona de Casa': { 'Itambé': 10.90, 'Aviação': 12.90, 'Piracanjuba': 10.49, promo: [] }
+    }
+  },
+  { id: 'ovos', categoria: 'Laticínios', nome: 'Ovos Brancos 20un', marcas: ['Mantiqueira', 'Granja DF', 'Katayama'],
+    precos: {
+      'Assaí Atacadista': { 'Mantiqueira': 14.90, 'Granja DF': 13.49, 'Katayama': 14.20, promo: ['Granja DF'] },
+      'Atacadão': { 'Mantiqueira': 14.50, 'Granja DF': 13.79, 'Katayama': 13.99, promo: [] },
+      'Atacadão Dia a Dia': { 'Mantiqueira': 14.29, 'Granja DF': 12.99, 'Katayama': 13.79, promo: ['Granja DF'] },
+      'Tatico': { 'Mantiqueira': 15.20, 'Granja DF': 12.89, 'Katayama': 14.50, promo: ['Granja DF'] },
+      'Ultrabox': { 'Mantiqueira': 14.79, 'Granja DF': 13.59, 'Katayama': 14.10, promo: [] },
+      'Dona de Casa': { 'Mantiqueira': 15.90, 'Granja DF': 14.49, 'Katayama': 15.20, promo: [] }
+    }
+  },
+  { id: 'frango', categoria: 'Carnes', nome: 'Peito de Frango 1kg', marcas: ['Sadia', 'Seara', 'Perdigão'],
+    precos: {
+      'Assaí Atacadista': { 'Sadia': 16.90, 'Seara': 16.49, 'Perdigão': 15.90, promo: ['Perdigão'] },
+      'Atacadão': { 'Sadia': 17.20, 'Seara': 15.99, 'Perdigão': 16.20, promo: ['Seara'] },
+      'Atacadão Dia a Dia': { 'Sadia': 16.50, 'Seara': 15.89, 'Perdigão': 15.49, promo: ['Perdigão'] },
+      'Tatico': { 'Sadia': 17.90, 'Seara': 16.90, 'Perdigão': 15.79, promo: [] },
+      'Ultrabox': { 'Sadia': 16.80, 'Seara': 16.30, 'Perdigão': 15.99, promo: [] },
+      'Dona de Casa': { 'Sadia': 18.90, 'Seara': 17.90, 'Perdigão': 17.40, promo: [] }
+    }
+  },
+  { id: 'carne_moida', categoria: 'Carnes', nome: 'Carne Moída Acém 1kg', marcas: ['Friboi', 'Swift', 'Açougue Local'],
+    precos: {
+      'Assaí Atacadista': { 'Friboi': 28.90, 'Swift': 27.90, 'Açougue Local': 25.90, promo: ['Açougue Local'] },
+      'Atacadão': { 'Friboi': 28.49, 'Swift': 27.49, 'Açougue Local': 26.40, promo: ['Swift'] },
+      'Atacadão Dia a Dia': { 'Friboi': 27.90, 'Swift': 26.90, 'Açougue Local': 24.99, promo: ['Açougue Local'] },
+      'Tatico': { 'Friboi': 29.50, 'Swift': 28.50, 'Açougue Local': 24.49, promo: ['Açougue Local'] },
+      'Ultrabox': { 'Friboi': 28.70, 'Swift': 27.80, 'Açougue Local': 25.80, promo: [] },
+      'Dona de Casa': { 'Friboi': 31.90, 'Swift': 30.90, 'Açougue Local': 27.90, promo: [] }
+    }
+  },
+  { id: 'batata', categoria: 'Hortifrúti', nome: 'Batata Inglesa 1kg', marcas: ['Comum', 'Lavada', 'Especial'],
+    precos: {
+      'Assaí Atacadista': { 'Comum': 4.49, 'Lavada': 4.99, 'Especial': 5.49, promo: ['Comum'] },
+      'Atacadão': { 'Comum': 4.39, 'Lavada': 4.89, 'Especial': 5.39, promo: [] },
+      'Atacadão Dia a Dia': { 'Comum': 3.99, 'Lavada': 4.49, 'Especial': 4.99, promo: ['Comum'] },
+      'Tatico': { 'Comum': 3.79, 'Lavada': 4.29, 'Especial': 4.89, promo: ['Comum'] },
+      'Ultrabox': { 'Comum': 4.29, 'Lavada': 4.79, 'Especial': 5.29, promo: [] },
+      'Dona de Casa': { 'Comum': 4.99, 'Lavada': 5.49, 'Especial': 5.99, promo: [] }
+    }
+  },
+  { id: 'banana', categoria: 'Hortifrúti', nome: 'Banana Prata 1kg', marcas: ['Padrão', 'Selecionada'],
+    precos: {
+      'Assaí Atacadista': { 'Padrão': 5.49, 'Selecionada': 6.49, promo: [] },
+      'Atacadão': { 'Padrão': 5.29, 'Selecionada': 6.29, promo: [] },
+      'Atacadão Dia a Dia': { 'Padrão': 4.79, 'Selecionada': 5.79, promo: ['Padrão'] },
+      'Tatico': { 'Padrão': 4.49, 'Selecionada': 5.49, promo: ['Padrão'] },
+      'Ultrabox': { 'Padrão': 5.19, 'Selecionada': 6.19, promo: [] },
+      'Dona de Casa': { 'Padrão': 5.99, 'Selecionada': 6.99, promo: [] }
+    }
+  },
+  { id: 'refri', categoria: 'Bebidas', nome: 'Refrigerante Cola 2L', marcas: ['Coca-Cola', 'Pepsi', 'Guaraná Antarctica'],
+    precos: {
+      'Assaí Atacadista': { 'Coca-Cola': 8.99, 'Pepsi': 7.49, 'Guaraná Antarctica': 7.79, promo: ['Pepsi'] },
+      'Atacadão': { 'Coca-Cola': 8.79, 'Pepsi': 7.29, 'Guaraná Antarctica': 7.59, promo: ['Pepsi'] },
+      'Atacadão Dia a Dia': { 'Coca-Cola': 8.69, 'Pepsi': 7.19, 'Guaraná Antarctica': 7.49, promo: ['Coca-Cola'] },
+      'Tatico': { 'Coca-Cola': 9.19, 'Pepsi': 7.59, 'Guaraná Antarctica': 7.89, promo: [] },
+      'Ultrabox': { 'Coca-Cola': 8.89, 'Pepsi': 7.39, 'Guaraná Antarctica': 7.69, promo: [] },
+      'Dona de Casa': { 'Coca-Cola': 9.79, 'Pepsi': 8.19, 'Guaraná Antarctica': 8.49, promo: [] }
+    }
+  },
+  { id: 'sabao', categoria: 'Limpeza', nome: 'Sabão em Pó 1,6kg', marcas: ['Omo', 'Brilhante', 'Tixan Ypê'],
     precos: {
       'Assaí Atacadista': { 'Omo': 21.90, 'Brilhante': 16.50, 'Tixan Ypê': 14.90, promo: ['Tixan Ypê'] },
       'Atacadão': { 'Omo': 19.99, 'Brilhante': 15.90, 'Tixan Ypê': 15.40, promo: ['Omo'] },
+      'Atacadão Dia a Dia': { 'Omo': 20.49, 'Brilhante': 15.49, 'Tixan Ypê': 14.49, promo: ['Tixan Ypê'] },
       'Tatico': { 'Omo': 22.90, 'Brilhante': 14.99, 'Tixan Ypê': 15.90, promo: ['Brilhante'] },
+      'Ultrabox': { 'Omo': 21.50, 'Brilhante': 16.20, 'Tixan Ypê': 15.10, promo: [] },
       'Dona de Casa': { 'Omo': 23.50, 'Brilhante': 17.20, 'Tixan Ypê': 16.20, promo: [] }
+    }
+  },
+  { id: 'detergente', categoria: 'Limpeza', nome: 'Detergente Líquido 500ml', marcas: ['Ypê', 'Limpol', 'Minuano'],
+    precos: {
+      'Assaí Atacadista': { 'Ypê': 2.29, 'Limpol': 2.09, 'Minuano': 1.99, promo: ['Minuano'] },
+      'Atacadão': { 'Ypê': 2.19, 'Limpol': 1.99, 'Minuano': 2.05, promo: ['Limpol'] },
+      'Atacadão Dia a Dia': { 'Ypê': 2.15, 'Limpol': 1.95, 'Minuano': 1.89, promo: ['Minuano', 'Ypê'] },
+      'Tatico': { 'Ypê': 2.35, 'Limpol': 2.15, 'Minuano': 1.95, promo: [] },
+      'Ultrabox': { 'Ypê': 2.25, 'Limpol': 2.05, 'Minuano': 1.99, promo: [] },
+      'Dona de Casa': { 'Ypê': 2.59, 'Limpol': 2.39, 'Minuano': 2.29, promo: [] }
+    }
+  },
+  { id: 'agua_sanitaria', categoria: 'Limpeza', nome: 'Água Sanitária 2L', marcas: ['Qboa', 'Ypê', 'Candura'],
+    precos: {
+      'Assaí Atacadista': { 'Qboa': 6.49, 'Ypê': 5.99, 'Candura': 5.29, promo: ['Candura'] },
+      'Atacadão': { 'Qboa': 6.29, 'Ypê': 5.79, 'Candura': 5.39, promo: [] },
+      'Atacadão Dia a Dia': { 'Qboa': 6.19, 'Ypê': 5.69, 'Candura': 4.99, promo: ['Candura'] },
+      'Tatico': { 'Qboa': 6.59, 'Ypê': 6.09, 'Candura': 5.19, promo: [] },
+      'Ultrabox': { 'Qboa': 6.39, 'Ypê': 5.89, 'Candura': 5.25, promo: [] },
+      'Dona de Casa': { 'Qboa': 7.19, 'Ypê': 6.69, 'Candura': 5.89, promo: [] }
+    }
+  },
+  { id: 'papel', categoria: 'Higiene', nome: 'Papel Higiênico 12un', marcas: ['Neve', 'Personal', 'Fofinho'],
+    precos: {
+      'Assaí Atacadista': { 'Neve': 21.90, 'Personal': 17.90, 'Fofinho': 15.49, promo: ['Fofinho'] },
+      'Atacadão': { 'Neve': 20.90, 'Personal': 17.49, 'Fofinho': 15.90, promo: ['Personal'] },
+      'Atacadão Dia a Dia': { 'Neve': 21.40, 'Personal': 16.99, 'Fofinho': 14.99, promo: ['Fofinho'] },
+      'Tatico': { 'Neve': 22.50, 'Personal': 18.20, 'Fofinho': 15.20, promo: [] },
+      'Ultrabox': { 'Neve': 21.80, 'Personal': 17.80, 'Fofinho': 15.60, promo: [] },
+      'Dona de Casa': { 'Neve': 23.90, 'Personal': 19.50, 'Fofinho': 16.90, promo: [] }
+    }
+  },
+  { id: 'creme_dental', categoria: 'Higiene', nome: 'Creme Dental 90g', marcas: ['Colgate', 'Sorriso', 'Oral-B'],
+    precos: {
+      'Assaí Atacadista': { 'Colgate': 3.99, 'Sorriso': 2.99, 'Oral-B': 3.79, promo: ['Sorriso'] },
+      'Atacadão': { 'Colgate': 3.89, 'Sorriso': 2.89, 'Oral-B': 3.69, promo: [] },
+      'Atacadão Dia a Dia': { 'Colgate': 3.79, 'Sorriso': 2.79, 'Oral-B': 3.59, promo: ['Sorriso'] },
+      'Tatico': { 'Colgate': 4.19, 'Sorriso': 3.09, 'Oral-B': 3.89, promo: [] },
+      'Ultrabox': { 'Colgate': 3.95, 'Sorriso': 2.95, 'Oral-B': 3.75, promo: [] },
+      'Dona de Casa': { 'Colgate': 4.49, 'Sorriso': 3.39, 'Oral-B': 4.19, promo: [] }
     }
   }
 ];
 
 const RAS_DF = {
-  'Ceilândia': ['Assaí Atacadista', 'Atacadão', 'Tatico'],
-  'Taguatinga': ['Assaí Atacadista', 'Atacadão', 'Tatico', 'Dona de Casa'],
-  'Águas Claras': ['Atacadão', 'Dona de Casa'],
-  'Plano Piloto': ['Assaí Atacadista', 'Dona de Casa'],
-  'Samambaia': ['Tatico', 'Atacadão']
+  'Ceilândia': ['Assaí Atacadista', 'Atacadão', 'Atacadão Dia a Dia', 'Tatico'],
+  'Taguatinga': ['Assaí Atacadista', 'Atacadão', 'Atacadão Dia a Dia', 'Tatico', 'Dona de Casa'],
+  'Samambaia': ['Atacadão', 'Atacadão Dia a Dia', 'Tatico', 'Ultrabox'],
+  'Recanto das Emas': ['Atacadão Dia a Dia', 'Tatico', 'Ultrabox'],
+  'Águas Claras': ['Atacadão', 'Dona de Casa', 'Ultrabox'],
+  'Guará': ['Assaí Atacadista', 'Atacadão Dia a Dia', 'Dona de Casa'],
+  'Gama': ['Assaí Atacadista', 'Atacadão', 'Atacadão Dia a Dia'],
+  'Sobradinho': ['Atacadão', 'Atacadão Dia a Dia', 'Dona de Casa'],
+  'Plano Piloto': ['Assaí Atacadista', 'Dona de Casa', 'Ultrabox']
 };
