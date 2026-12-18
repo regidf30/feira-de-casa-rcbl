@@ -148,10 +148,17 @@ async function salvarNoSupabase(itens, mercado) {
   }
 }
 
+async function lerTexto(url, mercado) {
+  const res = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0" } });
+  const txt = (await res.text()).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 15000);
+  const hoje = new Date().toISOString().split("T")[0];
+  const imgFake = "data:text/plain;base64," + Buffer.from(txt).toString("base64");
+  return analisarEncarteComGemini(imgFake, mercado);
+}
 async function main() {
   if (!GEMINI_KEY) { console.error("GEMINI_API_KEY ausente."); process.exit(1); }
   for (const fonte of FONTES_DF) {
-    console.log("Verificando encartes de:", fonte.mercado);
+    console.log("Verificando encartes de:", fonte.mercado);`n    if (fonte.tipo === "texto_html") { const it = await lerTexto(fonte.url, fonte.mercado); if (it.length) await salvarNoSupabase(it, fonte.mercado); continue; }
     const imagens = await extrairImagensDaPagina(fonte);
     console.log(`Imagens encontradas (${fonte.mercado}):`, imagens.length);
     for (const img of imagens) {
@@ -163,3 +170,5 @@ async function main() {
 }
 
 main();
+
+
