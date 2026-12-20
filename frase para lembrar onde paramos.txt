@@ -1,1 +1,4 @@
-STATUS: fix54 no ar (19/12/2026). Vitrine visual estilo encarte com 35 produtos e 35 fotos padronizadas em fundo branco puro (img/*.jpg?v=54), ofertas reais do Supabase com selo REAL, menu inferior nativo, modais Radar/Comparar e robo com Gemini 2.5 Flash.
+Feira de Casa RCBL - Status Atual (fix55 - 20/12/2026):
+1. PWA com Service Worker network-first (rcbl-v20261220-55) e acentuacao corrigida no index.html.
+2. Interface (app.js): busca sem acento (normTxt), barra de progresso e filtro 'Ocultar pegos' na Minha Lista, mercado campeao nos cards de oferta e filtros na aba Proximidade (Mercado, Categoria e So Promocoes).
+3. Robo (scripts/robo_ofertas.mjs + robo-ofertas.yml): UTF-8 sem BOM corrigido, JSON mode no Gemini 2.5 Flash, suporte a encartes PDF e timeout de rede/workflow.
