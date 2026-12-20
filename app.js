@@ -182,88 +182,184 @@ function App() {
   const enviarWhatsApp = (misto = false) => { if (!melhor) return; let txt = `*Feira de Casa RCBL - ${ra}*\n\n`; if (misto) { txt += `*Compra Mista - Total: ${fmt(compraMista.total)}*\n\n`; compraMista.itens.forEach(it => { txt += `- ${it.qtd}x ${it.nome} (${it.marcaUsada}) -> *${it.mercado}*: ${fmt(it.sub)}\n`; }); } else { txt += `*${melhor.mercado} - Total: ${fmt(melhor.total)}*\n\n`; melhor.itens.forEach(it => { txt += `- ${it.qtd}x ${it.nome} (${it.marcaUsada}): ${fmt(it.sub)}\n`; }); } navigator.clipboard.writeText(txt); mostrarAviso("Lista copiada!"); };
   const prodSelecionado = catalogo.find(p => p.id === formPreco.prodId) || catalogo[0];
 
+  const [abaNav, setAbaNav] = useState("inicio");
+  const iconeProduto = (cat, nome) => {
+    const n = (nome || "").toLowerCase();
+    if (n.includes("maca") || n.includes("maçã")) return "🍎";
+    if (n.includes("banana")) return "🍌";
+    if (n.includes("tomate")) return "🍅";
+    if (n.includes("alface")) return "🥬";
+    if (n.includes("arroz")) return "🍚";
+    if (n.includes("feijao") || n.includes("feijão")) return "🫘";
+    if (n.includes("cafe") || n.includes("café")) return "☕";
+    if (n.includes("oleo") || n.includes("óleo")) return "🫒";
+    if (n.includes("acucar") || n.includes("açúcar")) return "🧂";
+    if (n.includes("macarrao") || n.includes("macarrão")) return "🍝";
+    if (n.includes("leite")) return "🥛";
+    if (n.includes("carne") || n.includes("frango")) return "🥩";
+    return cat === "Hortifrúti" ? "🥗" : "🛒";
+  };
+  const ofertasDestaque = useMemo(() => catalogo.map(p => {
+    let menor = Infinity, promo = false;
+    p.marcas.forEach(m => { const info = infoMarcaRA(p, m); if (info.min && info.min < menor) { menor = info.min; promo = info.promo; } });
+    return { ...p, menorPreco: menor === Infinity ? null : menor, emPromo: promo };
+  }).filter(x => x.menorPreco !== null).sort((a, b) => (b.emPromo - a.emPromo) || (a.menorPreco - b.menorPreco)), [catalogo, ra]);
+
+  const abrirScanner = () => { setAbaColab("scanner"); setModalColab(true); window.scrollTo({ top: 0, behavior: "smooth" }); };
+
   return (
-    <div className="min-h-screen w-full max-w-[100vw] overflow-x-hidden pb-24">
-      <div className="bg-emerald-700 text-white px-3 py-3.5 shadow">
-        <div className="max-w-5xl mx-auto flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2.5">
-          <div><h1 className="text-xl sm:text-2xl font-extrabold leading-tight">Feira de Casa <span className="text-amber-300">RCBL</span></h1><p className="text-[11px] sm:text-xs text-emerald-100">Comparador por marca • DF {nuvemOk ? "• Nuvem Ativa" : ""}</p></div>
-          <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
-            {!jaInstalado && <button onClick={instalarApp} className="flex-1 sm:flex-initial justify-center bg-white text-emerald-900 hover:bg-emerald-50 font-extrabold text-xs px-2.5 sm:px-3 py-2 rounded-lg shadow-sm whitespace-nowrap">📲 Instalar App</button>}<button onClick={() => { setModalColab(!modalColab); if (modalColab) pararCamera(); }} className="flex-1 sm:flex-initial justify-center bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-xs px-2.5 sm:px-3 py-2 rounded-lg shadow-sm whitespace-nowrap">{modalColab ? "Fechar" : "+ Encarte / Scanner"}</button>
-            <div className="w-full sm:w-auto bg-emerald-800 px-2.5 py-1.5 rounded-lg flex items-center justify-between sm:justify-start gap-1.5 min-w-0"><span className="text-xs text-emerald-200 shrink-0">RA:</span><select value={ra} onChange={e => { setRa(e.target.value); setFormPreco(f => ({ ...f, mercado: RAS_DF[e.target.value][0] })); }} className="w-full sm:w-auto bg-transparent font-bold text-xs sm:text-sm outline-none cursor-pointer truncate">{Object.keys(RAS_DF).map(r => <option key={r} value={r} className="text-slate-900">{r}</option>)}</select></div>
+    <div className="min-h-screen w-full max-w-[100vw] overflow-x-hidden bg-slate-100 pb-24">
+      <div className="bg-gradient-to-b from-emerald-800 to-emerald-700 text-white px-4 pt-4 pb-5 rounded-b-3xl shadow-md">
+        <div className="max-w-3xl mx-auto space-y-3.5">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-11 h-11 rounded-2xl bg-emerald-600/80 border border-emerald-400/40 flex items-center justify-center text-2xl shrink-0">🛒</div>
+              <div className="min-w-0">
+                <h1 className="text-lg sm:text-xl font-black leading-tight truncate">Feira de Casa <span className="text-amber-300">RCBL</span></h1>
+                <p className="text-[11px] sm:text-xs text-emerald-100 italic truncate">Economize nas compras da sua família.</p>
+              </div>
+            </div>
+            <div className="flex flex-col items-end gap-1.5 shrink-0">
+              <div className="bg-emerald-900/70 border border-emerald-500/40 px-2.5 py-1.5 rounded-full flex items-center gap-1 text-xs font-bold">
+                <span className="text-amber-300">📍</span>
+                <select value={ra} onChange={e => { setRa(e.target.value); setFormPreco(f => ({ ...f, mercado: RAS_DF[e.target.value][0] })); }} className="bg-transparent text-white font-bold text-xs outline-none cursor-pointer max-w-[115px] truncate">
+                  {Object.keys(RAS_DF).map(r => <option key={r} value={r} className="text-slate-900">{r}-DF</option>)}
+                </select>
+              </div>
+              {!jaInstalado && <button onClick={instalarApp} className="bg-amber-400 text-emerald-950 font-extrabold text-[11px] px-2.5 py-1 rounded-full shadow-sm whitespace-nowrap">📲 Instalar App</button>}
+            </div>
+          </div>
+          <div className="relative">
+            <div className="bg-white rounded-full px-4 py-2.5 flex items-center gap-2.5 shadow-sm">
+              <span className="text-slate-400 text-base">🔍</span>
+              <input type="text" value={busca} onChange={e => setBusca(e.target.value)} placeholder="Procure um produto ou marca..." className="w-full bg-transparent text-slate-800 placeholder-slate-400 text-sm outline-none" />
+              {busca && <button onClick={() => setBusca("")} className="text-slate-400 text-xs font-bold">✕</button>}
+            </div>
+            {sugestoes.length > 0 && <div className="absolute left-0 right-0 bg-white text-slate-800 border border-slate-200 rounded-2xl shadow-xl mt-1.5 z-30 overflow-hidden">{sugestoes.map(p => <button key={p.id} onClick={() => { addItem(p.id); setAbaNav("lista"); }} className="w-full text-left px-4 py-2.5 hover:bg-emerald-50 text-sm flex items-center justify-between border-b last:border-0"><span className="font-semibold truncate pr-2">{iconeProduto(p.categoria, p.nome)} {p.nome}</span><span className="text-xs bg-emerald-100 text-emerald-800 font-extrabold px-2.5 py-1 rounded-full shrink-0">+ Lista</span></button>)}</div>}
           </div>
         </div>
       </div>
-      {dicaIos && <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50" onClick={() => setDicaIos(false)}><div className="bg-white rounded-2xl p-5 max-w-sm text-slate-800 space-y-3 shadow-xl" onClick={e => e.stopPropagation()}><h3 className="font-extrabold text-base text-emerald-900">📲 Como instalar no celular</h3><p className="text-sm">1. Toque nos <b>3 pontinhos (⋮)</b> no alto do navegador (ou no ícone <b>Compartilhar ⬆️</b> no iPhone).</p><p className="text-sm">2. Escolha <b>"Instalar aplicativo"</b> ou <b>"Adicionar à tela inicial"</b>.</p><button onClick={() => setDicaIos(false)} className="w-full bg-emerald-700 text-white font-bold py-2 rounded-xl text-sm">Entendi</button></div></div>}{dicaIos && <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50" onClick={() => setDicaIos(false)}><div className="bg-white rounded-2xl p-5 max-w-sm text-slate-800 space-y-3 shadow-xl" onClick={e => e.stopPropagation()}><h3 className="font-extrabold text-base text-emerald-900">📲 Como instalar no celular</h3><p className="text-sm">1. Toque nos <b>3 pontinhos (⋮)</b> no alto do navegador (ou no ícone <b>Compartilhar ⬆️</b> no iPhone).</p><p className="text-sm">2. Escolha <b>"Instalar aplicativo"</b> ou <b>"Adicionar à tela inicial"</b>.</p><button onClick={() => setDicaIos(false)} className="w-full bg-emerald-700 text-white font-bold py-2 rounded-xl text-sm">Entendi</button></div></div>}{aviso && <div className="max-w-5xl mx-auto px-3 mt-3"><div className="bg-emerald-100 border border-emerald-400 text-emerald-900 text-xs font-bold px-3 py-2 rounded-xl">{aviso}</div></div>}
-      {modalColab && (
-        <div className="max-w-5xl mx-auto px-3 mt-3"><div className="bg-white p-4 rounded-2xl shadow-md border-2 border-amber-400">
-          <div className="flex flex-wrap justify-between items-center gap-2 mb-3">
-            <div className="flex flex-wrap gap-1.5">
-              <button onClick={() => setAbaColab("scanner")} className={`text-xs font-bold px-2.5 py-1.5 rounded-lg ${abaColab === "scanner" ? "bg-amber-400 text-emerald-950" : "bg-slate-100"}`}>Encarte / QR</button>
-              <button onClick={() => { pararCamera(); setAbaColab("preco"); }} className={`text-xs font-bold px-2.5 py-1.5 rounded-lg ${abaColab === "preco" ? "bg-emerald-700 text-white" : "bg-slate-100"}`}>Preço</button>
-              <button onClick={() => { pararCamera(); setAbaColab("novo"); }} className={`text-xs font-bold px-2.5 py-1.5 rounded-lg ${abaColab === "novo" ? "bg-emerald-700 text-white" : "bg-slate-100"}`}>+ Produto</button>
-            </div>
-            <div className="flex items-center gap-2"><label className="text-[11px] font-bold text-slate-600 flex items-center gap-1">Válido até: <input type="date" value={validade} onChange={e => setValidade(e.target.value)} className="border rounded px-1.5 py-0.5 text-xs" /></label><button onClick={resetarDados} className="text-xs text-slate-400 hover:text-rose-600 underline">Restaurar</button></div>
-          </div>
-          {abaColab === "scanner" && (
-            <div className="space-y-3">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-2"><h4 className="font-bold text-xs sm:text-sm text-slate-800">1. Câmera (Código / QR Nota)</h4>{!cameraAtiva ? <button onClick={iniciarCamera} className="bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-lg">Abrir Câmera</button> : <button onClick={pararCamera} className="bg-rose-600 text-white text-xs font-bold px-3.5 py-2 rounded-lg">Parar Câmera</button>}<div id="leitor-camera" className="w-full max-w-xs mx-auto overflow-hidden rounded-lg"></div></div>
-                <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-2"><h4 className="font-bold text-xs sm:text-sm text-slate-800">2. Foto de Encarte ou Etiqueta</h4><input type="file" accept="image/*" onChange={lerImagemEncarte} className="block w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-amber-400 file:text-emerald-950" /></div>
+      {dicaIos && <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50" onClick={() => setDicaIos(false)}><div className="bg-white rounded-2xl p-5 max-w-sm text-slate-800 space-y-3 shadow-xl" onClick={e => e.stopPropagation()}><h3 className="font-extrabold text-base text-emerald-900">📲 Como instalar</h3><p className="text-sm">Toque nos 3 pontinhos (⋮) ou Compartilhar ⬆️ e escolha Adicionar à tela inicial.</p><button onClick={() => setDicaIos(false)} className="w-full bg-emerald-700 text-white font-bold py-2 rounded-xl text-sm">Entendi</button></div></div>}
+      {aviso && <div className="max-w-3xl mx-auto px-4 mt-3"><div className="bg-emerald-100 border border-emerald-400 text-emerald-900 text-xs font-bold px-3.5 py-2.5 rounded-xl">{aviso}</div></div>}
+      {modalColab && <div className="max-w-3xl mx-auto px-4 mt-3"><div className="bg-white p-4 rounded-2xl shadow-md border-2 border-amber-400 space-y-3"><div className="flex justify-between items-center"><span className="font-black text-xs text-emerald-900">📷 Scanner / Lançar Oferta</span><button onClick={() => { pararCamera(); setModalColab(false); }} className="text-xs bg-rose-100 text-rose-700 font-bold px-2.5 py-1 rounded-lg">✕ Fechar</button></div><div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5"><div className="p-3 bg-slate-50 rounded-xl border space-y-2"><h4 className="font-bold text-xs">1. Câmera (Código/QR)</h4>{!cameraAtiva ? <button onClick={iniciarCamera} className="bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg">Abrir Câmera</button> : <button onClick={pararCamera} className="bg-rose-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg">Parar Câmera</button>}<div id="leitor-camera" className="w-full max-w-xs mx-auto overflow-hidden rounded-lg"></div></div><div className="p-3 bg-slate-50 rounded-xl border space-y-2"><h4 className="font-bold text-xs">2. Foto de Encarte</h4><input type="file" accept="image/*" onChange={lerImagemEncarte} className="block w-full text-xs" /></div></div>{scanStatus && <p className="text-xs font-bold text-emerald-800 bg-emerald-50 px-3 py-2 rounded-lg">{scanStatus}</p>}</div></div>}
+      {abaNav === "inicio" && (
+        <div className="max-w-3xl mx-auto px-4 pt-4 space-y-4">
+          <button onClick={() => setAbaNav("lista")} className="w-full bg-gradient-to-r from-amber-400 to-amber-300 text-emerald-950 p-4 rounded-2xl shadow-sm flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-12 h-12 rounded-xl bg-amber-500/30 flex items-center justify-center text-2xl shrink-0">🧺</div>
+              <div className="text-left min-w-0">
+                <h2 className="font-black text-base sm:text-lg leading-tight">Minha Lista de Compras</h2>
+                <p className="text-xs text-emerald-900 font-medium truncate">{lista.length > 0 ? `${lista.length} itens • Melhor: ${melhor ? fmt(melhor.total) : ""}` : "Organize sua compra de forma fácil"}</p>
               </div>
-              {scanStatus && <p className="text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-lg">{scanStatus}</p>}
-              {itensEncarte.length > 0 && <div className="space-y-2"><div className="flex items-center justify-between"><span className="text-xs font-bold text-slate-700">Detectados ({formPreco.mercado}):</span>{itensEncarte.some(x => x.reconhecido) && <button onClick={aplicarTodosEncarte} className="bg-emerald-700 text-white font-bold px-2.5 py-1 rounded text-xs">Aplicar todos ({itensEncarte.filter(x => x.reconhecido).length})</button>}</div>{itensEncarte.map((it, i) => <div key={i} className="flex justify-between items-center gap-2 bg-amber-50 border border-amber-200 p-2 rounded-lg text-xs"><span className="truncate flex-1 min-w-0">{it.texto}</span><div className="flex items-center gap-1.5 shrink-0"><span className="font-extrabold text-emerald-700">{fmt(it.valor)}</span><button onClick={() => aplicarItemEncarte(it)} className="bg-emerald-700 text-white font-bold px-2 py-1 rounded">Usar</button></div></div>)}</div>}
+            </div>
+            <span className="w-8 h-8 rounded-full bg-emerald-950 text-amber-300 flex items-center justify-center font-black shrink-0">›</span>
+          </button>
+
+          <div className="grid grid-cols-2 gap-2.5">
+            <button onClick={() => setAbaNav("proximidade")} className="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-200/80 flex items-center gap-2.5 text-left"><span className="text-2xl shrink-0">🏷️</span><div className="min-w-0"><p className="font-extrabold text-xs sm:text-sm text-slate-800 leading-tight">Ofertas Próximas</p><p className="text-[11px] text-slate-500 truncate">Economize mais</p></div></button>
+            <button onClick={() => setAbaNav("proximidade")} className="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-200/80 flex items-center gap-2.5 text-left"><span className="text-2xl shrink-0">🏪</span><div className="min-w-0"><p className="font-extrabold text-xs sm:text-sm text-slate-800 leading-tight">Feiras e Mercados</p><p className="text-[11px] text-slate-500 truncate">{(RAS_DF[ra] || []).length} locais em {ra}</p></div></button>
+            <button onClick={abrirScanner} className="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-200/80 flex items-center gap-2.5 text-left"><span className="text-2xl shrink-0">📷</span><div className="min-w-0"><p className="font-extrabold text-xs sm:text-sm text-slate-800 leading-tight">Scanner Produtos</p><p className="text-[11px] text-slate-500 truncate">Código ou encarte</p></div></button>
+            <button onClick={() => setAbaNav("lista")} className="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-200/80 flex items-center gap-2.5 text-left"><span className="text-2xl shrink-0">📈</span><div className="min-w-0"><p className="font-extrabold text-xs sm:text-sm text-slate-800 leading-tight">Comparar Preços</p><p className="text-[11px] text-slate-500 truncate">Onde é mais barato</p></div></button>
+          </div>
+          <div className="bg-emerald-50/90 border border-emerald-200/80 p-3.5 rounded-2xl space-y-2.5">
+            <div className="flex items-center justify-between">
+              <h3 className="font-extrabold text-sm text-emerald-950 flex items-center gap-1.5"><span>⭐</span> Ofertas em Destaque</h3>
+              <button onClick={() => setAbaNav("proximidade")} className="text-xs font-extrabold text-emerald-700">Ver todas ›</button>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {ofertasDestaque.slice(0, 4).map(prod => (
+                <div key={prod.id} className="bg-white p-2.5 rounded-xl border border-slate-200/70 shadow-sm flex flex-col justify-between text-center">
+                  <div>
+                    <div className="text-3xl my-1">{iconeProduto(prod.categoria, prod.nome)}</div>
+                    <p className="font-bold text-xs text-slate-800 line-clamp-1">{prod.nome}</p>
+                    <p className="font-black text-sm text-emerald-800 mt-0.5">{fmt(prod.menorPreco)}</p>
+                  </div>
+                  <button onClick={() => { addItem(prod.id); mostrarAviso(`${prod.nome} adicionado à lista!`); }} className="mt-2 w-full bg-emerald-700 text-white font-bold text-[11px] py-1 rounded-lg">+ Lista</button>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="bg-amber-50 border border-amber-300/80 p-3.5 rounded-2xl flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="text-2xl shrink-0">💡</span>
+              <div className="min-w-0">
+                <p className="font-black text-xs text-slate-800">Dica do Radar!</p>
+                <p className="text-[11px] text-slate-600 truncate">{economia > 0 ? `Economize até ${fmt(economia)} em ${ra}.` : `Aproveite as ofertas da estação em ${ra}.`}</p>
+              </div>
+            </div>
+            <button onClick={() => setAbaNav("lista")} className="bg-emerald-700 text-white font-bold text-xs px-3 py-1.5 rounded-full shrink-0">Saiba Mais ›</button>
+          </div>
+        </div>
+      )}
+      {abaNav === "lista" && (
+        <div className="max-w-3xl mx-auto px-4 pt-4 space-y-4">
+          <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-3">
+            <div className="flex flex-wrap justify-between items-center gap-2">
+              <h2 className="font-black text-base text-slate-800">Minha Lista ({lista.length})</h2>
+              {lista.length > 0 && <div className="flex gap-2"><button onClick={salvarFavorita} className="bg-blue-600 text-white font-bold text-xs px-3 py-1.5 rounded-lg">💾 Salvar</button><button onClick={limparLista} className="text-xs text-rose-600 font-bold">Limpar</button></div>}
+            </div>
+            <div className="flex flex-wrap gap-1.5">{categorias.map(cat => <button key={cat} onClick={() => setCatAtiva(cat)} className={`text-xs px-2.5 py-1 rounded-full font-medium ${catAtiva === cat ? "bg-emerald-700 text-white" : "bg-slate-100 text-slate-600"}`}>{cat}</button>)}</div>
+            <div className="flex flex-wrap gap-1.5">{(verTodosProds || catAtiva !== "Todas" ? catalogoFiltrado : catalogoFiltrado.slice(0, 6)).map(p => <button key={p.id} onClick={() => addItem(p.id)} className="text-xs bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-1 rounded-full">+ {p.nome}</button>)}{catAtiva === "Todas" && catalogoFiltrado.length > 6 && <button onClick={() => setVerTodosProds(!verTodosProds)} className="text-xs bg-slate-200 text-slate-700 font-bold px-2.5 py-1 rounded-full">{verTodosProds ? "Menos" : "+ Ver todos"}</button>}</div>
+            {lista.length === 0 ? <div className="text-center py-5 bg-slate-50 rounded-xl space-y-2"><p className="text-xs font-bold text-slate-500">Busque ou toque nos itens acima para montar sua lista</p>{Object.entries(listasSalvas).map(([nome, its]) => <div key={nome} className="flex gap-1.5"><button onClick={() => carregarFavorita(nome)} className="flex-1 bg-amber-400 text-amber-950 font-extrabold text-xs py-2 px-3 rounded-xl text-left">📂 {nome} ({its.length})</button><button onClick={() => excluirFavorita(nome)} className="bg-rose-100 text-rose-700 font-bold px-3 rounded-xl">✕</button></div>)}</div> : <div className="space-y-2">{lista.map((item, idx) => { const prod = catalogo.find(p => p.id === item.id); if (!prod) return null; return (<div key={idx} className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 ${item.pego ? "bg-emerald-50 opacity-75" : "bg-slate-50"}`}><input type="checkbox" checked={!!item.pego} onChange={() => togglePego(idx)} className="w-5 h-5 accent-emerald-700 shrink-0" /><div className="min-w-0 flex-1"><p className={`font-semibold text-sm truncate ${item.pego ? "line-through text-slate-500" : ""}`}>{prod.nome}</p><select value={item.marca} onChange={e => mudarMarca(idx, e.target.value)} className="mt-1 w-full text-xs bg-white border rounded px-2 py-1"><option value="Qualquer marca">Qualquer marca (Menor)</option>{prod.marcas.map(m => { const inf = infoMarcaRA(prod, m); return <option key={m} value={m}>{m}{inf.min ? ` — ${fmt(inf.min)}` : ""}</option>; })}</select></div><div className="flex items-center gap-1.5 shrink-0"><button onClick={() => mudarQtd(idx, -1)} className="w-7 h-7 bg-white border rounded font-bold">-</button><span className="font-bold text-sm w-4 text-center">{item.qtd}</span><button onClick={() => mudarQtd(idx, 1)} className="w-7 h-7 bg-emerald-600 text-white rounded font-bold">+</button><button onClick={() => setLista(prev => prev.filter((_, i) => i !== idx))} className="px-1">🗑️</button></div></div>); })}</div>}
+          </div>
+          {lista.length > 0 && melhor && (
+            <div ref={resumoRef} className="space-y-3">
+              <div className="bg-emerald-700 text-white p-4 rounded-2xl shadow-md">
+                <div className="flex justify-between items-center mb-1"><span className="text-xs uppercase font-bold text-emerald-200">Melhor em {ra}</span>{economia > 0 && <span className="bg-amber-400 text-emerald-950 text-xs font-extrabold px-2 py-0.5 rounded-full">Economia {fmt(economia)}</span>}</div>
+                <h3 className="text-xl font-black">{melhor.mercado}</h3>
+                <div className="flex justify-between items-end mt-1">
+                  <div><p className="text-2xl font-extrabold text-amber-300">{fmt(melhor.total)}</p><p className="text-xs text-emerald-100">{melhor.promos} oferta(s)</p></div>
+                  <div className="flex gap-1.5"><a href={urlRota(melhor.mercado)} target="_blank" rel="noopener noreferrer" className="bg-amber-400 text-emerald-950 text-xs font-extrabold px-3 py-1.5 rounded-lg">📍 Rota</a><button onClick={() => enviarWhatsApp(false)} className="bg-white text-emerald-800 text-xs font-bold px-3 py-1.5 rounded-lg">Copiar</button></div>
+                </div>
+              </div>
+              {economiaMista > 0.05 && <div className="bg-amber-50 border border-amber-300 p-3 rounded-2xl"><div className="flex justify-between items-center"><div><p className="text-xs font-extrabold text-amber-800">CAÇADOR DE OFERTAS</p><p className="text-xs">Dividindo: <b>{fmt(compraMista.total)}</b> (-{fmt(economiaMista)})</p></div><button onClick={() => setVerMista(!verMista)} className="text-xs bg-amber-400 font-bold px-2.5 py-1.5 rounded-lg">{verMista ? "Ocultar" : "Ver"}</button></div>{verMista && <div className="mt-2 pt-2 border-t border-amber-200 space-y-1 text-xs">{compraMista.itens.map((it, i) => <div key={i} className="flex justify-between"><span className="truncate">{it.qtd}x {it.nome} ({it.marcaUsada})</span><span><b>{it.mercado}</b>: {fmt(it.sub)}</span></div>)}<button onClick={() => enviarWhatsApp(true)} className="mt-2 bg-emerald-700 text-white font-bold px-3 py-1 rounded-lg">Copiar Mista</button></div>}</div>}
+              <div className="bg-white p-4 rounded-2xl shadow-sm border space-y-2"><h3 className="font-bold text-sm">Ranking ({ra})</h3>{ranking.map((r, pos) => (<div key={r.mercado} className={`border rounded-xl ${pos === 0 ? "border-emerald-500 bg-emerald-50/30" : ""}`}><button onClick={() => setAberto(aberto === r.mercado ? null : r.mercado)} className="w-full p-3 flex justify-between items-center text-left"><span className="font-bold text-sm">#{pos + 1} {r.mercado}</span><span className="font-extrabold text-sm">{fmt(r.total)}</span></button>{aberto === r.mercado && <div className="px-3 pb-3 pt-2 border-t text-xs space-y-1">{r.itens.map((it, i) => <div key={i} className="flex justify-between"><span>{it.qtd}x {it.nome} ({it.marcaUsada})</span><span className="font-bold">{fmt(it.sub)}</span></div>)}</div>}</div>))}</div>
             </div>
           )}
-          {abaColab === "preco" && (<form onSubmit={salvarPreco} className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-2.5 items-end"><div><label className="block text-xs font-bold text-slate-600 mb-1">Mercado</label><select value={formPreco.mercado} onChange={e => setFormPreco({ ...formPreco, mercado: e.target.value })} className="w-full border rounded-lg px-2 py-2 text-xs">{(RAS_DF[ra] || []).map(m => <option key={m} value={m}>{m}</option>)}</select></div><div><label className="block text-xs font-bold text-slate-600 mb-1">Produto</label><select value={formPreco.prodId} onChange={e => { const p = catalogo.find(x => x.id === e.target.value); setFormPreco({ ...formPreco, prodId: p.id, marca: p.marcas[0] }); }} className="w-full border rounded-lg px-2 py-2 text-xs">{catalogo.map(p => <option key={p.id} value={p.id}>{p.nome}</option>)}</select></div><div><label className="block text-xs font-bold text-slate-600 mb-1">Marca</label><select value={formPreco.marca} onChange={e => setFormPreco({ ...formPreco, marca: e.target.value })} className="w-full border rounded-lg px-2 py-2 text-xs">{prodSelecionado.marcas.map(m => <option key={m} value={m}>{m}</option>)}</select></div><div><label className="block text-xs font-bold text-slate-600 mb-1">Preço (R$)</label><input type="text" required placeholder="21,90" value={formPreco.valor} onChange={e => setFormPreco({ ...formPreco, valor: e.target.value })} className="w-full border rounded-lg px-2 py-2 text-xs" /></div><div className="flex items-center justify-between gap-2"><label className="flex items-center gap-1.5 text-xs font-semibold"><input type="checkbox" checked={formPreco.promo} onChange={e => setFormPreco({ ...formPreco, promo: e.target.checked })} /> Oferta</label><button type="submit" className="bg-emerald-700 text-white font-bold text-xs px-4 py-2 rounded-lg">Salvar</button></div></form>)}
-          {abaColab === "novo" && (<form onSubmit={salvarNovoProduto} className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-2.5 items-end"><div><label className="block text-xs font-bold text-slate-600 mb-1">Produto</label><input type="text" required placeholder="Macarrão 500g" value={formNovo.nome} onChange={e => setFormNovo({ ...formNovo, nome: e.target.value })} className="w-full border rounded-lg px-2 py-2 text-xs" /></div><div><label className="block text-xs font-bold text-slate-600 mb-1">Categoria</label><select value={formNovo.categoria} onChange={e => setFormNovo({ ...formNovo, categoria: e.target.value })} className="w-full border rounded-lg px-2 py-2 text-xs"><option>Mercearia</option><option>Laticínios</option><option>Carnes</option><option>Limpeza</option><option>Hortifrúti</option><option>Bebidas</option><option>Higiene</option></select></div><div><label className="block text-xs font-bold text-slate-600 mb-1">Marcas</label><input type="text" required placeholder="Barilla, Galo" value={formNovo.marcasTxt} onChange={e => setFormNovo({ ...formNovo, marcasTxt: e.target.value })} className="w-full border rounded-lg px-2 py-2 text-xs" /></div><div><label className="block text-xs font-bold text-slate-600 mb-1">Mercado & R$</label><div className="flex gap-1"><select value={formNovo.mercado} onChange={e => setFormNovo({ ...formNovo, mercado: e.target.value })} className="w-1/2 border rounded-lg px-1 py-2 text-xs">{(RAS_DF[ra] || []).map(m => <option key={m} value={m}>{m}</option>)}</select><input type="text" required placeholder="4,99" value={formNovo.valor} onChange={e => setFormNovo({ ...formNovo, valor: e.target.value })} className="w-1/2 border rounded-lg px-2 py-2 text-xs" /></div></div><button type="submit" className="bg-emerald-700 text-white font-bold text-xs px-4 py-2 rounded-lg">Cadastrar</button></form>)}
-        </div></div>
+        </div>
       )}
-      <div className="max-w-5xl mx-auto px-3 py-3 grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 min-w-0">
-          <div className="flex justify-between items-center mb-2.5"><div className="flex items-center gap-2"><h2 className="font-bold text-base sm:text-lg">1. Sua Lista</h2>{lista.length > 0 && <span className="text-[11px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full">{lista.filter(i => i.pego).length}/{lista.length} no carrinho</span>}</div>{lista.length > 0 && <div className="flex items-center gap-2"><button onClick={salvarFavorita} className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-3 py-1.5 rounded-lg shadow-sm">💾 Salvar Minha Lista</button><button onClick={limparLista} className="text-xs text-rose-600 font-semibold px-1.5">Limpar</button></div>}</div>
-          <div className="relative mb-2.5"><input type="text" value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar produto ou marca..." className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm outline-none" />{sugestoes.length > 0 && <div className="absolute w-full bg-white border border-slate-200 rounded-xl shadow-lg mt-1 z-10">{sugestoes.map(p => <button key={p.id} onClick={() => addItem(p.id)} className="w-full text-left px-3 py-2 hover:bg-emerald-50 text-sm flex justify-between border-b last:border-0"><span>{p.nome}</span><span className="text-emerald-600 font-bold">+ Add</span></button>)}</div>}</div>
-          <div className="flex flex-wrap gap-1.5 mb-2.5">{categorias.map(cat => <button key={cat} onClick={() => setCatAtiva(cat)} className={`text-xs px-2.5 py-1 rounded-full font-medium shrink-0 ${catAtiva === cat ? "bg-emerald-700 text-white" : "bg-slate-100 text-slate-600"}`}>{cat}</button>)}</div>
-          <div className="flex flex-wrap gap-1.5 mb-3">{(verTodosProds || catAtiva !== "Todas" ? catalogoFiltrado : catalogoFiltrado.slice(0, 6)).map(p => <button key={p.id} onClick={() => addItem(p.id)} className="text-xs bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-1 rounded-full">+ {p.nome}</button>)}{catAtiva === "Todas" && catalogoFiltrado.length > 6 && <button onClick={() => setVerTodosProds(!verTodosProds)} className="text-xs bg-slate-200 text-slate-700 font-bold px-2.5 py-1 rounded-full">{verTodosProds ? "Menos" : "+ Ver todos (" + catalogoFiltrado.length + ")"}</button>}</div>
-          {lista.length === 0 ? <div className="text-center py-6 px-3 bg-slate-50 rounded-xl space-y-2.5"><p className="text-xs font-bold uppercase tracking-wide text-slate-500">{Object.keys(listasSalvas).length > 0 ? "📋 Suas Listas Salvas (toque para abrir):" : "Busque produtos acima para montar sua lista"}</p>{Object.entries(listasSalvas).map(([nome, its]) => (<div key={nome} className="flex gap-1.5"><button onClick={() => carregarFavorita(nome)} className="flex-1 bg-amber-400 hover:bg-amber-500 text-amber-950 font-extrabold text-sm py-2.5 px-3 rounded-xl shadow-sm text-left">📂 {nome} ({its.length} itens)</button><button onClick={() => excluirFavorita(nome)} title="Excluir lista" className="bg-rose-100 text-rose-700 font-bold px-3 rounded-xl">✕</button></div>))}</div> : <div className="space-y-2">{lista.map((item, idx) => { const prod = catalogo.find(p => p.id === item.id); if (!prod) return null; return (<div key={idx} className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 transition-colors ${item.pego ? "bg-emerald-50/70 border-emerald-300 opacity-75" : "bg-slate-50 border-slate-200"}`}><input type="checkbox" checked={!!item.pego} onChange={() => togglePego(idx)} className="w-5 h-5 accent-emerald-700 rounded cursor-pointer shrink-0" /><div className="min-w-0 flex-1"><p className={`font-semibold text-sm truncate ${item.pego ? "line-through text-slate-500" : ""}`}>{prod.nome}</p><select value={item.marca} onChange={e => mudarMarca(idx, e.target.value)} className="mt-1 w-full max-w-[275px] text-xs bg-white border border-slate-300 rounded px-2 py-1"><option value="Qualquer marca">Qualquer marca (Menor)</option>{(() => { const infos = prod.marcas.map(m => ({ m, ...infoMarcaRA(prod, m) })); const menorGeral = Math.min(...infos.map(x => x.min || Infinity)); return infos.map(x => <option key={x.m} value={x.m}>{x.m}{x.min ? ` — ${fmt(x.min)}` : ""}{x.promo ? " 🔥 OFERTA" : (x.min === menorGeral ? " (Mais barata)" : "")}</option>); })()}</select></div><div className="flex items-center gap-1.5 shrink-0"><button onClick={() => mudarQtd(idx, -1)} className="w-7 h-7 bg-white border rounded font-bold">-</button><span className="font-bold text-sm w-4 text-center">{item.qtd}</span><button onClick={() => mudarQtd(idx, 1)} className="w-7 h-7 bg-emerald-600 text-white rounded font-bold">+</button><button onClick={() => setLista(prev => prev.filter((_, i) => i !== idx))} title="Remover item" className="px-1 text-base hover:opacity-75 transition-opacity ml-0.5">🗑️</button></div></div>); })}</div>}
+      {abaNav === "proximidade" && (
+        <div className="max-w-3xl mx-auto px-4 pt-4 space-y-4">
+          <div className="bg-white p-4 rounded-2xl shadow-sm border space-y-2.5">
+            <h2 className="font-black text-base text-slate-800">🏪 Mercados em {ra}-DF</h2>
+            {(RAS_DF[ra] || []).map(mk => (
+              <div key={mk} className="p-3 rounded-xl border bg-slate-50 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div><p className="font-extrabold text-sm">{mk}</p><p className="text-[11px] text-slate-500">{ra} • DF</p></div>
+                  <div className="flex gap-1.5"><button onClick={() => setMapaAberto(mapaAberto === mk ? null : mk)} className="bg-white border font-bold text-xs px-2.5 py-1.5 rounded-lg">{mapaAberto === mk ? "Fechar" : "🗺️ Mapa"}</button><a href={urlRota(mk)} target="_blank" rel="noopener noreferrer" className="bg-emerald-700 text-white font-bold text-xs px-3 py-1.5 rounded-lg">📍 Rota</a></div>
+                </div>
+                {mapaAberto === mk && <iframe src={urlEmbed(mk)} className="w-full h-44 rounded-xl border" loading="lazy"></iframe>}
+              </div>
+            ))}
+          </div>
+          <div className="bg-white p-4 rounded-2xl shadow-sm border space-y-2.5">
+            <h3 className="font-black text-base text-slate-800">🏷️ Ofertas em {ra}</h3>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">{ofertasDestaque.map(prod => (<div key={prod.id} className="bg-slate-50 border rounded-xl p-2.5 text-center"><div className="text-2xl my-1">{iconeProduto(prod.categoria, prod.nome)}</div><p className="font-bold text-xs line-clamp-1">{prod.nome}</p><p className="font-black text-sm text-emerald-700 mt-0.5">{fmt(prod.menorPreco)}</p><button onClick={() => { addItem(prod.id); mostrarAviso(`${prod.nome} adicionado!`); }} className="mt-1.5 w-full bg-emerald-700 text-white font-bold text-[11px] py-1 rounded-lg">+ Lista</button></div>))}</div>
+          </div>
         </div>
-        <div ref={resumoRef} className="space-y-4 min-w-0">
-          {lista.length > 0 && melhor && (<>
-            <div className="bg-emerald-700 text-white p-4 rounded-2xl shadow-md"><div className="flex flex-wrap justify-between items-center gap-1 mb-1"><span className="text-xs uppercase font-bold text-emerald-200">Melhor em {ra}</span>{economia > 0 && <span className="bg-amber-400 text-emerald-950 text-xs font-extrabold px-2 py-0.5 rounded-full">Economia até {fmt(economia)}</span>}</div><h3 className="text-xl sm:text-2xl font-black">{melhor.mercado}</h3><div className="flex justify-between items-end gap-2 mt-1"><div><p className="text-2xl sm:text-3xl font-extrabold text-amber-300">{fmt(melhor.total)}</p><p className="text-xs text-emerald-100">{melhor.promos} oferta(s) na cesta</p></div><div className="flex flex-col sm:flex-row gap-1.5 shrink-0"><a href={urlRota(melhor.mercado)} target="_blank" rel="noopener noreferrer" className="bg-amber-400 hover:bg-amber-300 text-emerald-950 text-xs font-extrabold px-3 py-1.5 rounded-lg text-center shadow-sm">📍 Como chegar</a><button onClick={() => enviarWhatsApp(false)} className="bg-white text-emerald-800 text-xs font-bold px-3 py-1.5 rounded-lg">Copiar Lista</button></div></div></div>
-            {economiaMista > 0.05 && (<div className="bg-amber-50 border border-amber-300 p-3.5 rounded-2xl"><div className="flex justify-between items-center gap-2"><div><p className="text-xs font-extrabold text-amber-800 uppercase">Modo Caçador de Ofertas</p><p className="text-xs sm:text-sm text-slate-700">Dividindo: <b className="text-emerald-700">{fmt(compraMista.total)}</b> (-{fmt(economiaMista)})</p></div><button onClick={() => setVerMista(!verMista)} className="text-xs bg-amber-400 text-amber-950 font-bold px-2.5 py-1.5 rounded-lg shrink-0">{verMista ? "Ocultar" : "Ver divisão"}</button></div>{verMista && (<div className="mt-3 pt-3 border-t border-amber-200 space-y-1.5 text-xs">{compraMista.itens.map((it, i) => <div key={i} className="flex justify-between gap-2"><span className="truncate">{it.qtd}x {it.nome} (<b>{it.marcaUsada}</b>){it.emPromo && it.validoAte ? <span className="ml-1 bg-amber-200 text-amber-950 px-1 rounded font-bold">até {it.validoAte.split("-").slice(1).reverse().join("/")}</span> : null}</span><span className="shrink-0"><b className="text-emerald-700">{it.mercado}</b>: {fmt(it.sub)}</span></div>)}<div className="pt-2 text-right"><button onClick={() => enviarWhatsApp(true)} className="bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-lg">Copiar Mista</button></div></div>)}</div>)}
-            <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-2"><h3 className="font-bold text-base mb-2">2. Ranking dos Mercados ({ra})</h3>{ranking.map((r, pos) => (<div key={r.mercado} className={`border rounded-xl ${pos === 0 ? "border-emerald-500 bg-emerald-50/30" : "border-slate-200"}`}><button onClick={() => setAberto(aberto === r.mercado ? null : r.mercado)} className="w-full p-3 flex justify-between items-center gap-2 text-left"><div className="min-w-0"><span className={`text-xs font-bold px-1.5 py-0.5 rounded mr-1.5 ${pos === 0 ? "bg-emerald-600 text-white" : "bg-slate-200"}`}>#{pos + 1}</span><span className="font-bold text-sm">{r.mercado}</span><p className="text-xs text-slate-500 mt-0.5">{r.promos} oferta(s) • Ver itens</p></div><div className="text-right shrink-0"><p className="font-extrabold text-sm">{fmt(r.total)}</p>{pos > 0 && <p className="text-xs text-rose-600">+{fmt(r.total - melhor.total)}</p>}</div></button>{aberto === r.mercado && <div className="px-3 pb-3 pt-2 border-t text-xs space-y-1">{r.itens.map((it, i) => <div key={i} className="flex justify-between gap-2"><span className="truncate">{it.qtd}x {it.nome} (<b>{it.marcaUsada}</b>) {it.emPromo && <span className="bg-amber-200 text-amber-950 px-1.5 py-0.5 rounded font-bold">OFERTA • {it.validoAte ? `até ${it.validoAte.split("-").slice(1).reverse().join("/")}` : "válido hoje"}</span>}</span><span className="font-bold shrink-0">{fmt(it.sub)}</span></div>)}<div className="pt-2.5 mt-2 border-t border-slate-100 flex flex-wrap gap-2"><button onClick={() => setMapaAberto(mapaAberto === r.mercado ? null : r.mercado)} className="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold px-2.5 py-1.5 rounded-lg">{mapaAberto === r.mercado ? "Fechar mapa" : "🗺️ Ver mapa"}</button><a href={urlRota(r.mercado)} target="_blank" rel="noopener noreferrer" className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-lg">📍 Traçar rota GPS</a></div>{mapaAberto === r.mercado && <iframe src={urlEmbed(r.mercado)} className="w-full h-48 rounded-xl border border-slate-200 mt-2" loading="lazy"></iframe>}</div>}</div>))}</div>
-          </>)}
+      )}
+
+      {abaNav === "conta" && (
+        <div className="max-w-3xl mx-auto px-4 pt-4 space-y-3">
+          <div className="bg-white p-4 rounded-2xl shadow-sm border space-y-3">
+            <div className="flex items-center gap-3"><div className="w-11 h-11 rounded-full bg-emerald-100 flex items-center justify-center text-2xl">👤</div><div><h2 className="font-black text-base">Consumidor DF</h2><p className="text-xs text-slate-500">Região: <b>{ra}-DF</b> • {nuvemOk ? "🟢 Nuvem Ativa" : "🟡 Offline"}</p></div></div>
+            <button onClick={abrirScanner} className="w-full bg-amber-400 text-emerald-950 font-extrabold text-xs py-3 px-4 rounded-xl flex justify-between"><span>📷 Escanear Encarte ou Código</span><span>›</span></button>
+            <button onClick={() => { setAbaColab("preco"); setModalColab(true); }} className="w-full bg-emerald-700 text-white font-extrabold text-xs py-3 px-4 rounded-xl flex justify-between"><span>💲 Informar Preço Manual</span><span>›</span></button>
+            {!jaInstalado && <button onClick={instalarApp} className="w-full bg-slate-800 text-white font-extrabold text-xs py-3 px-4 rounded-xl flex justify-between"><span>📲 Instalar Aplicativo</span><span>›</span></button>}
+            <button onClick={resetarDados} className="w-full bg-slate-100 text-slate-700 font-bold text-xs py-3 px-4 rounded-xl flex justify-between"><span>🔄 Restaurar Catálogo Padrão</span><span>›</span></button>
+          </div>
         </div>
-      </div>
-      {lista.length > 0 && melhor && (<div className="fixed bottom-0 inset-x-0 bg-emerald-900 text-white px-4 py-2.5 shadow-lg border-t border-emerald-700 flex items-center justify-between md:hidden z-20"><div className="min-w-0 pr-2"><p className="text-[11px] text-emerald-200 uppercase font-bold truncate">Melhor: {melhor.mercado}</p><p className="text-base font-black text-amber-300 leading-tight">{fmt(melhor.total)} {economia > 0 && <span className="text-xs font-normal text-emerald-100">(-{fmt(economia)})</span>}</p></div><button onClick={() => resumoRef.current?.scrollIntoView({ behavior: "smooth" })} className="bg-amber-400 text-emerald-950 font-extrabold text-xs px-3 py-2 rounded-lg shrink-0">Ver Ranking</button></div>)}
+      )}
+      <nav className="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 shadow-lg z-30">
+        <div className="max-w-3xl mx-auto grid grid-cols-4 py-1.5">
+          <button onClick={() => setAbaNav("inicio")} className={`flex flex-col items-center py-1 text-[11px] font-bold ${abaNav === "inicio" ? "text-emerald-700" : "text-slate-400"}`}><span className="text-lg leading-none mb-0.5">🏠</span><span>Início</span></button>
+          <button onClick={() => setAbaNav("lista")} className={`relative flex flex-col items-center py-1 text-[11px] font-bold ${abaNav === "lista" ? "text-emerald-700" : "text-slate-400"}`}><span className="text-lg leading-none mb-0.5">📋</span><span>Minha Lista</span>{lista.length > 0 && <span className="absolute top-0.5 right-1/4 bg-amber-400 text-emerald-950 text-[10px] font-black px-1.5 rounded-full">{lista.length}</span>}</button>
+          <button onClick={() => setAbaNav("proximidade")} className={`flex flex-col items-center py-1 text-[11px] font-bold ${abaNav === "proximidade" ? "text-emerald-700" : "text-slate-400"}`}><span className="text-lg leading-none mb-0.5">📍</span><span>Proximidade</span></button>
+          <button onClick={() => setAbaNav("conta")} className={`flex flex-col items-center py-1 text-[11px] font-bold ${abaNav === "conta" ? "text-emerald-700" : "text-slate-400"}`}><span className="text-lg leading-none mb-0.5">👤</span><span>Minha Conta</span></button>
+        </div>
+      </nav>
     </div>
   );
 }
 ReactDOM.createRoot(document.getElementById("root")).render(<App />);
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
