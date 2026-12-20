@@ -205,7 +205,7 @@ function App() {
         setScanStatus("⚠️ Falha na foto " + (idx + 1) + ": " + (err.message || err)); return;
       }
     }
-    } if (!cancelarScanRef.current) setScanStatus(achados.length ? `✅ ${achados.length} item(ns) único(s) lido(s) em ${files.length} foto(s) (${repetidos} repetido(s) atualizado(s))!` : (modoIA ? "Nenhum preço encontrado pela IA (verifique sua chave Gemini)." : "Nenhum preço legível encontrado. Dica: cadastre sua Chave IA em Minha Conta!")); } finally { setLendoEncarte(false); }
+    if (!cancelarScanRef.current) setScanStatus(achados.length ? `✅ ${achados.length} item(ns) único(s) lido(s) em ${files.length} foto(s) (${repetidos} repetido(s) atualizado(s))!` : (modoIA ? "Nenhum preço encontrado pela IA (verifique sua chave Gemini)." : "Nenhum preço legível encontrado. Dica: cadastre sua Chave IA em Minha Conta!")); } finally { setLendoEncarte(false); }
   };
   const aplicarItemEncarte = (item) => {
     const prod = catalogo.find(p => p.id === item.prodId); if (!prod) return;
