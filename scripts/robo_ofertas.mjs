@@ -38,10 +38,12 @@ const CATALOGO_REF = [
   { id: "creme_dental", nome: "Creme Dental 90g", categoria: "Higiene", marcas: ["Colgate", "Sorriso", "Oral-B"] }
 ];
 const FONTES_DF = [
-  { mercado: "Atacadão Dia a Dia", tipo: "wp", url: "https://" + ["diaadiaatacadista", "com", "br"].join(".") },
-  { mercado: "Assaí Atacadista", tipo: "html", url: "https://" + ["assai", "com", "br"].join(".") },
-  { mercado: "Atacadão", tipo: "html", url: "https://" + ["atacadao", "com", "br"].join(".") },
-  { mercado: "Tatico", tipo: "html", url: "https://" + ["tatico", "com", "br"].join(".") }
+  { mercado: "Atacadão Dia a Dia", tipo: "wp", url: "https://diaadiaatacadista.com.br" },
+  { mercado: "Super Veneza", tipo: "texto_html", url: "https://appsuperveneza.com" },
+  { mercado: "Fort Atacadista", tipo: "html", url: "https://fortatacadista.com.br" },
+  { mercado: "Assaí Atacadista", tipo: "html", url: "https://assai.com.br" },
+  { mercado: "Tatico", tipo: "wp", url: "https://taticobaratotododia.com.br" },
+  { mercado: "Atacadão", tipo: "html", url: "https://brcatalogos.com.br" }
 ];
 
 async function fetchTimeout(u, opts = {}, ms = 15000) {
