@@ -290,7 +290,7 @@ function App() {
   const enviarWhatsApp = (misto = false) => { if (!melhor) return; let txt = `*Feira de Casa RCBL - ${ra}*\n\n`; if (misto) { txt += `*Compra Mista - Total: ${fmt(compraMista.total)}*\n\n`; compraMista.itens.forEach(it => { txt += `- ${it.qtd}x ${it.nome} (${it.marcaUsada}) -> *${it.mercado}*: ${fmt(it.sub)}\n`; }); } else { txt += `*${melhor.mercado} - Total: ${fmt(melhor.total)}*\n\n`; melhor.itens.forEach(it => { txt += `- ${it.qtd}x ${it.nome} (${it.marcaUsada}): ${fmt(it.sub)}\n`; }); } navigator.clipboard.writeText(txt); mostrarAviso("Lista copiada!"); };
   const prodSelecionado = catalogo.find(p => p.id === formPreco.prodId) || catalogo[0];
 
-  const [abaNav, setAbaNav] = useState("inicio"); const [modalRadar, setModalRadar] = useState(false); const [modalComparar, setModalComparar] = useState(false); const [verDestaque, setVerDestaque] = useState(true); const [prodCompId, setProdCompId] = useState("arroz");
+  const [abaNav, setAbaNav] = useState("inicio"); const [modalRadar, setModalRadar] = useState(false); const [modalComparar, setModalComparar] = useState(false); const [verDestaque, setVerDestaque] = useState(true); const [verCatSuspensa, setVerCatSuspensa] = useState(false); const [catSuspensa, setCatSuspensa] = useState("Todas"); const [prodCompId, setProdCompId] = useState("arroz");
   const [historicoEncartes, setHistoricoEncartes] = useState(() => { try { return JSON.parse(localStorage.getItem("rcbl_hist_encartes") || "[]"); } catch { return []; } });
   const [modalHistEncarte, setModalHistEncarte] = useState(false);
   const [buscaHist, setBuscaHist] = useState("");
@@ -503,6 +503,28 @@ function App() {
                   <button onClick={() => { addItem(prod.id); mostrarAviso(`${prod.nome} adicionado à lista!`); }} className={`mt-2 w-full ${naL ? "bg-amber-400 text-emerald-950" : "bg-emerald-700 text-white"} font-bold text-[11px] py-1 rounded-lg`}>{naL ? `✓ Na lista (${naL.qtd})` : "+ Lista"}</button>
                 </div>
               ); })}
+            </div>}
+          </div>
+          <div className="bg-white rounded-2xl p-3 border border-slate-200 shadow-sm space-y-2.5">
+            <button onClick={() => setVerCatSuspensa(!verCatSuspensa)} className="w-full flex justify-between items-center font-extrabold text-sm text-emerald-950">
+              <span>📂 Produtos por Categoria ({ofertasDestaque.length})</span>
+              <span className="text-xs bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-lg">{verCatSuspensa ? "Fechar ▲" : "Abrir Lista ▼"}</span>
+            </button>
+            {verCatSuspensa && <div className="space-y-2.5 pt-1 border-t">
+              <select value={catSuspensa} onChange={e => setCatSuspensa(e.target.value)} className="w-full border-2 border-emerald-200 rounded-xl p-2 text-xs font-extrabold bg-emerald-50/60 text-emerald-950">
+                {categorias.map(c => <option key={c} value={c}>{c === "Todas" ? `Todas as Categorias (${ofertasDestaque.length})` : `${c} (${ofertasDestaque.filter(x => x.categoria === c).length})`}</option>)}
+              </select>
+              <div className="max-h-80 overflow-y-auto space-y-1.5 pr-0.5">
+                {ofertasDestaque.filter(p => catSuspensa === "Todas" || p.categoria === catSuspensa).map(prod => { const naL = lista.find(x => x.id === prod.id); return (
+                  <div key={prod.id} className="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-50 border">
+                    <div onClick={() => { setProdCompId(prod.id); setModalComparar(true); }} className="min-w-0 flex-1 cursor-pointer">
+                      <p className="font-bold text-xs text-slate-800 truncate">{iconeProduto(prod.categoria, prod.nome)} {prod.nome}</p>
+                      <p className="text-[11px] text-emerald-700 font-semibold truncate">{prod.categoria} • 🏪 {prod.melhorMercado || ra} • <b>{fmt(prod.menorPreco)}</b></p>
+                    </div>
+                    <button onClick={() => { addItem(prod.id); mostrarAviso(`✅ ${prod.nome} adicionado!`); }} className={`${naL ? "bg-amber-400 text-emerald-950" : "bg-emerald-700 text-white"} font-extrabold text-[11px] px-2.5 py-1.5 rounded-lg shrink-0`}>{naL ? `✓ (${naL.qtd})` : "+ Lista"}</button>
+                  </div>
+                ); })}
+              </div>
             </div>}
           </div>
 
