@@ -118,8 +118,8 @@ function App() {
   const iniciarCamera = () => {
     setCameraAtiva(true); setScanStatus("Aponte a câmera para o Código de Barras ou QR Code...");
     setTimeout(() => {
-      const html5Qr = new Html5Qrcode("leitor-camera"); scannerRef.current = html5Qr;
-      html5Qr.start({ facingMode: "environment" }, { fps: 10, qrbox: { width: 250, height: 150 } }, (txt) => processarCodigoLido(txt), () => {})
+      const html5Qr = new Html5Qrcode("leitor-camera", { experimentalFeatures: { useBarCodeDetectorIfSupported: true } }); scannerRef.current = html5Qr;
+      html5Qr.start({ facingMode: "environment" }, { fps: 15, qrbox: { width: 240, height: 240 }, aspectRatio: 1.0, videoConstraints: { facingMode: "environment", focusMode: "continuous" } }, (txt) => processarCodigoLido(txt), () => {})
         .catch(() => { setScanStatus("Câmera indisponível neste dispositivo. Use o envio de imagem."); setCameraAtiva(false); });
     }, 200);
   };
