@@ -167,8 +167,22 @@ function App() {
   };
 
   const aplicarTodosEncarte = () => {
+    if (itensEncarte.length) {
+      const hojeData = new Date().toLocaleDateString("pt-BR");
+      setHistoricoEncartes(prev => {
+        const mapa = new Map(prev.map(x => [normTxt(x.nome) + "|" + x.mercado, x]));
+        itensEncarte.forEach(it => {
+          const nomeFinal = it.prodNome || it.texto.replace(/(\d{1,3}[,\.]\d{2}).*/, "").trim() || it.texto;
+          const chave = normTxt(nomeFinal) + "|" + formPreco.mercado;
+          mapa.set(chave, { id: it.prodId, nome: nomeFinal, marca: it.marca || "Diversos", mercado: formPreco.mercado, valor: it.valor, data: hojeData, reconhecido: it.reconhecido });
+        });
+        const listaAtualizada = Array.from(mapa.values());
+        localStorage.setItem("rcbl_hist_encartes", JSON.stringify(listaAtualizada));
+        return listaAtualizada;
+      });
+    }
     const validos = itensEncarte.filter(i => i.reconhecido);
-    if (!validos.length) return;
+    if (!validos.length && !itensEncarte.length) return;
     setCatalogo(prev => prev.map(p => {
       const match = validos.find(v => v.prodId === p.id);
       if (!match) return p;
@@ -181,7 +195,7 @@ function App() {
       return { ...p, precos };
     }));
     setItensEncarte([]);
-    validos.forEach(v => { const pObj = catalogo.find(x => x.id === v.prodId); enviarOfertaNuvem({ prodId: v.prodId, prodNome: pObj?.nome || "", categoria: pObj?.categoria || "Mercearia", marca: v.marca || pObj?.marcas[0], mercado: formPreco.mercado, preco: v.valor, promo: true }); }); mostrarAviso(validos.length + " oferta(s) salva(s) na nuvem até " + validade.split("-").reverse().join("/") + "!");
+    validos.forEach(v => { const pObj = catalogo.find(x => x.id === v.prodId); enviarOfertaNuvem({ prodId: v.prodId, prodNome: pObj?.nome || "", categoria: pObj?.categoria || "Mercearia", marca: v.marca || pObj?.marcas[0], mercado: formPreco.mercado, preco: v.valor, promo: true }); }); mostrarAviso(itensEncarte.length + " item(ns) salvo(s) no histórico e " + validos.length + " na nuvem!");
   };
   const sugestoes = busca.trim() ? catalogo.filter(p => normTxt(p.nome).includes(normTxt(busca)) || p.marcas.some(m => normTxt(m).includes(normTxt(busca)))) : [];
   const addItem = (id) => { setLista(prev => { const idx = prev.findIndex(i => i.id === id && i.marca === "Qualquer marca"); if (idx > -1) { const c = [...prev]; c[idx].qtd += 1; return c; } return [...prev, { id, marca: "Qualquer marca", qtd: 1, pego: false }]; }); setBusca(""); }; const togglePego = (idx) => setLista(prev => prev.map((it, i) => i === idx ? { ...it, pego: !it.pego } : it));
@@ -206,6 +220,10 @@ function App() {
   const prodSelecionado = catalogo.find(p => p.id === formPreco.prodId) || catalogo[0];
 
   const [abaNav, setAbaNav] = useState("inicio"); const [modalRadar, setModalRadar] = useState(false); const [modalComparar, setModalComparar] = useState(false); const [verDestaque, setVerDestaque] = useState(true); const [prodCompId, setProdCompId] = useState("arroz");
+  const [historicoEncartes, setHistoricoEncartes] = useState(() => { try { return JSON.parse(localStorage.getItem("rcbl_hist_encartes") || "[]"); } catch { return []; } });
+  const [modalHistEncarte, setModalHistEncarte] = useState(false);
+  const [buscaHist, setBuscaHist] = useState("");
+  const [alertaMelhorOferta, setAlertaMelhorOferta] = useState(null);
   const iconeProduto = (cat, nome) => {
     const n = (nome || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
     const mapa = { arroz:"🍚", feijao:"🫘", oleo:"🫗", cafe:"☕", acucar:"🧂", macarrao:"🍝", molho:"🥫", leite:"🥛", manteiga:"🧈", ovos:"🥚", frango:"🍗", bife:"🥩", costela:"🥩", carne:"🥩", piramutaba:"🐟", linguica:"🌭", batata:"🥔", banana:"🍌", tomate:"🍅", cebola:"🧅", refrigerante:"🥤", sabao:"🧺", detergente:"🧴", agua:"🧪", papel:"🧻", creme:"🪥", sabonete:"🧼", queijo:"🧀", parmesao:"🧀", pao:"🍞", flocao:"🌽", pringles:"🥫" };
@@ -216,6 +234,32 @@ function App() {
   const [filtroCatProx, setFiltroCatProx] = useState("Todas");
   const [filtroMkProx, setFiltroMkProx] = useState("Todos");
   const [soPromoProx, setSoPromoProx] = useState(false);
+  useEffect(() => {
+    if (!historicoEncartes.length || !catalogo.length) return;
+    let melhorAchado = null;
+    historicoEncartes.forEach(hist => {
+      const prod = catalogo.find(p => p.id === hist.id || normTxt(p.nome).includes(normTxt(hist.nome).split(" ")[0]));
+      if (!prod) return;
+      (RAS_DF[ra] || []).forEach(mk => {
+        const tab = prod.precos[mk] || {};
+        prod.marcas.forEach(mc => {
+          const precoAtual = tab[mc];
+          const isPromo = (tab.promo || []).includes(mc);
+          if (typeof precoAtual === "number" && precoAtual < hist.valor - 0.05) {
+            const econ = +(hist.valor - precoAtual).toFixed(2);
+            if (!melhorAchado || econ > melhorAchado.economia) {
+              melhorAchado = { prodId: prod.id, nome: prod.nome, marca: mc, mercadoOferta: mk, precoNovo: precoAtual, precoAntigo: hist.valor, mercadoAntigo: hist.mercado, economia: econ, isPromo };
+            }
+          }
+        });
+      });
+    });
+    const chaveVisto = melhorAchado ? `${melhorAchado.prodId}_${melhorAchado.mercadoOferta}_${melhorAchado.precoNovo}` : "";
+    if (melhorAchado && sessionStorage.getItem("rcbl_alerta_visto") !== chaveVisto) {
+      setAlertaMelhorOferta(melhorAchado);
+      sessionStorage.setItem("rcbl_alerta_visto", chaveVisto);
+    }
+  }, [catalogo, historicoEncartes, ra]);
   const ofertasDestaque = useMemo(() => catalogo.map(p => {
     let menor = Infinity, promo = false, melhorMercado = "";
     (RAS_DF[ra] || []).forEach(mk => { const t = p.precos[mk] || {}; p.marcas.forEach(m => { if (typeof t[m] === "number" && t[m] < menor) { menor = t[m]; melhorMercado = mk; promo = (t.promo || []).includes(m); } }); });
@@ -258,6 +302,49 @@ function App() {
         </div>
       </div>
       {modalComparar && (() => { const pComp = catalogo.find(x => x.id === prodCompId) || catalogo[0]; const rows = (RAS_DF[ra] || []).map(mk => { const t = pComp?.precos[mk] || {}; let minV = Infinity, mcMin = ""; (pComp?.marcas || []).forEach(m => { if (t[m] && t[m] < minV) { minV = t[m]; mcMin = m; } }); return { mk, minV: minV === Infinity ? null : minV, mcMin }; }).filter(r => r.minV !== null).sort((a, b) => a.minV - b.minV); return (<div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50" onClick={() => setModalComparar(false)}><div className="bg-white rounded-2xl p-4 max-w-md w-full text-slate-800 space-y-3 shadow-2xl max-h-[85vh] overflow-y-auto" onClick={e => e.stopPropagation()}><div className="flex justify-between items-center border-b pb-2"><h3 className="font-black text-base text-emerald-900">📈 Comparar Preços • {ra}</h3><button onClick={() => setModalComparar(false)} className="bg-slate-100 text-slate-600 font-bold text-xs px-2.5 py-1 rounded-lg">✕</button></div><select value={prodCompId} onChange={e => setProdCompId(e.target.value)} className="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold">{catalogo.map(p => <option key={p.id} value={p.id}>{p.nome}</option>)}</select><div className="space-y-2">{rows.map((r, i) => (<div key={r.mk} className={`flex items-center justify-between p-2.5 rounded-xl border ${i === 0 ? "bg-emerald-50 border-emerald-400" : "bg-slate-50"}`}><div><p className="font-extrabold text-xs">{i === 0 ? "🏆 " : ""}{r.mk}</p><p className="text-[11px] text-slate-500">Marca: {r.mcMin}</p></div><span className="font-black text-sm text-emerald-800">{fmt(r.minV)}</span></div>))}</div><div className="flex gap-2"><button onClick={() => { addItem(pComp.id); setModalComparar(false); setAbaNav("lista"); }} className="flex-1 bg-amber-400 text-emerald-950 font-extrabold py-2 rounded-xl text-xs">+ Adicionar à Lista</button><button onClick={() => setModalComparar(false)} className="bg-slate-200 text-slate-700 font-bold px-4 py-2 rounded-xl text-xs">Fechar</button></div></div></div>); })()}
+      {alertaMelhorOferta && <div className="fixed inset-0 bg-black/65 flex items-center justify-center p-4 z-50" onClick={() => setAlertaMelhorOferta(null)}><div className="bg-white rounded-2xl p-5 max-w-sm w-full text-slate-800 space-y-3 shadow-2xl border-2 border-amber-400 animate-bounce-once" onClick={e => e.stopPropagation()}>
+        <div className="flex justify-between items-start">
+          <span className="bg-amber-400 text-emerald-950 text-[11px] font-black px-2.5 py-1 rounded-full">🔔 MELHOR OFERTA DETECTADA!</span>
+          <button onClick={() => setAlertaMelhorOferta(null)} className="bg-slate-100 text-slate-600 font-bold text-xs px-2 py-1 rounded-lg">✕</button>
+        </div>
+        <div>
+          <h3 className="font-black text-base text-emerald-950">{alertaMelhorOferta.nome}</h3>
+          <p className="text-xs text-slate-500 font-bold">Marca: {alertaMelhorOferta.marca}</p>
+        </div>
+        <div className="bg-emerald-50 border border-emerald-200 p-3 rounded-xl space-y-1">
+          <p className="text-xs text-slate-600">Visto antes em <b>{alertaMelhorOferta.mercadoAntigo}</b>: <span className="line-through text-rose-600 font-bold">{fmt(alertaMelhorOferta.precoAntigo)}</span></p>
+          <p className="text-sm font-black text-emerald-800">Agora em 🏪 {alertaMelhorOferta.mercadoOferta}: <span className="text-lg">{fmt(alertaMelhorOferta.precoNovo)}</span></p>
+          <p className="text-xs font-extrabold text-emerald-700">💰 Economia imediata de {fmt(alertaMelhorOferta.economia)}!</p>
+        </div>
+        <div className="flex gap-2">
+          <button onClick={() => { addItem(alertaMelhorOferta.prodId); setAlertaMelhorOferta(null); setAbaNav("lista"); }} className="flex-1 bg-emerald-700 text-white font-extrabold py-2.5 rounded-xl text-xs">+ Adicionar à Lista</button>
+          <button onClick={() => setAlertaMelhorOferta(null)} className="bg-slate-200 text-slate-700 font-bold px-3.5 py-2.5 rounded-xl text-xs">Fechar</button>
+        </div>
+      </div></div>}
+
+      {modalHistEncarte && <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50" onClick={() => setModalHistEncarte(false)}><div className="bg-white rounded-2xl p-4 max-w-md w-full text-slate-800 space-y-3 shadow-2xl max-h-[85vh] flex flex-col" onClick={e => e.stopPropagation()}>
+        <div className="flex justify-between items-center border-b pb-2">
+          <h3 className="font-black text-base text-emerald-900">📋 Produtos Lidos de Encartes ({historicoEncartes.length})</h3>
+          <button onClick={() => setModalHistEncarte(false)} className="bg-slate-100 text-slate-600 font-bold text-xs px-2.5 py-1 rounded-lg">✕</button>
+        </div>
+        <input type="text" placeholder="Buscar nos encartes lidos..." value={buscaHist} onChange={e => setBuscaHist(e.target.value)} className="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold" />
+        <div className="flex-1 overflow-y-auto space-y-2 pr-1">
+          {historicoEncartes.filter(x => !buscaHist.trim() || normTxt(x.nome).includes(normTxt(buscaHist)) || normTxt(x.mercado).includes(normTxt(buscaHist))).map((it, idx) => (
+            <div key={idx} className="p-2.5 rounded-xl bg-slate-50 border flex items-center justify-between gap-2">
+              <div className="min-w-0 flex-1">
+                <p className="font-extrabold text-xs text-slate-800 truncate">{it.nome}</p>
+                <p className="text-[11px] text-slate-500">🏪 {it.mercado} • {it.marca} • {it.data}</p>
+              </div>
+              <div className="text-right shrink-0">
+                <p className="font-black text-sm text-emerald-800">{fmt(it.valor)}</p>
+                {it.reconhecido && <button onClick={() => { addItem(it.id); mostrarAviso(`✅ ${it.nome} adicionado!`); }} className="text-[10px] bg-amber-400 text-emerald-950 font-extrabold px-2 py-0.5 rounded-md">+ Lista</button>}
+              </div>
+            </div>
+          ))}
+          {!historicoEncartes.length && <p className="text-xs text-slate-500 text-center py-6">Nenhum encarte lido ainda. Use o Scanner de Encartes para salvar todos os produtos automaticamente!</p>}
+        </div>
+        <button onClick={() => setModalHistEncarte(false)} className="w-full bg-emerald-700 text-white font-bold py-2 rounded-xl text-xs">Fechar Histórico</button>
+      </div></div>}
       {modalRadar && <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50" onClick={() => setModalRadar(false)}><div className="bg-white rounded-2xl p-4 max-w-md w-full text-slate-800 space-y-3 shadow-2xl max-h-[85vh] overflow-y-auto" onClick={e => e.stopPropagation()}><div className="flex justify-between items-center border-b pb-2"><h3 className="font-black text-base text-emerald-900">💡 Radar de Economia • {ra}</h3><button onClick={() => setModalRadar(false)} className="bg-slate-100 text-slate-600 font-bold text-xs px-2.5 py-1 rounded-lg">✕</button></div><p className="text-xs text-slate-600 bg-amber-50 border border-amber-200 p-2.5 rounded-xl"><b>Dica de hoje:</b> Toque no <b>produto</b> para ver as marcas e preços, ou em <b>+ Lista</b> para salvar:</p>{aviso && <div className="bg-emerald-100 border border-emerald-400 text-emerald-900 text-xs font-bold px-3 py-2 rounded-xl">{aviso}</div>}<div className="space-y-2">{ofertasDestaque.slice(0, 5).map(p => { let mkTop = ""; let minP = Infinity; (RAS_DF[ra] || []).forEach(mk => { const t = p.precos[mk] || {}; p.marcas.forEach(m => { if (t[m] && t[m] < minP) { minP = t[m]; mkTop = mk; } }); }); const naLista = lista.find(x => x.id === p.id); return (<div key={p.id} className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border hover:border-emerald-400 transition"><div onClick={() => { setProdCompId(p.id); setModalRadar(false); setModalComparar(true); }} className="min-w-0 flex-1 cursor-pointer"><p className="font-bold text-xs text-slate-800 truncate">{iconeProduto(p.categoria, p.nome)} {p.nome}</p><p className="text-[11px] text-emerald-700 font-semibold truncate">🏪 {mkTop || ra} • <b>{fmt(p.menorPreco)}</b></p><p className="text-[10px] text-slate-500 font-bold mt-0.5">🏷️ Ver {p.marcas.length} marca(s) ›</p></div><button onClick={() => { addItem(p.id); mostrarAviso(`✅ ${p.nome} adicionado à sua lista!`); }} className={`${naLista ? "bg-amber-400 text-emerald-950" : "bg-emerald-700 text-white"} font-extrabold text-[11px] px-2.5 py-1.5 rounded-lg shrink-0`}>{naLista ? `✓ Na lista (${naLista.qtd})` : "+ Lista"}</button></div>); })}</div><button onClick={() => setModalRadar(false)} className="w-full bg-emerald-700 text-white font-bold py-2 rounded-xl text-xs">Fechar Radar</button></div></div>}
       {dicaIos && <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50" onClick={() => setDicaIos(false)}><div className="bg-white rounded-2xl p-5 max-w-sm text-slate-800 space-y-3 shadow-xl" onClick={e => e.stopPropagation()}><h3 className="font-extrabold text-base text-emerald-900">📲 Como instalar</h3><p className="text-sm">Toque nos 3 pontinhos (⋮) ou Compartilhar ⬆️ e escolha Adicionar à tela inicial.</p><button onClick={() => setDicaIos(false)} className="w-full bg-emerald-700 text-white font-bold py-2 rounded-xl text-sm">Entendi</button></div></div>}
       {aviso && <div className="max-w-3xl mx-auto px-4 mt-3"><div className="bg-emerald-100 border border-emerald-400 text-emerald-900 text-xs font-bold px-3.5 py-2.5 rounded-xl">{aviso}</div></div>}
@@ -301,7 +388,7 @@ function App() {
   </form>}
   {scanStatus && <p className="text-xs font-bold text-emerald-800 bg-emerald-50 px-3 py-2 rounded-lg">{scanStatus}</p>}
   {itensEncarte.length > 0 && <div className="space-y-2 border-t pt-2">
-    <div className="flex justify-between items-center"><span className="text-xs font-extrabold text-slate-700">Itens lidos ({itensEncarte.filter(x => x.reconhecido).length} do catálogo):</span><button onClick={aplicarTodosEncarte} className="bg-emerald-700 text-white text-xs font-extrabold px-3 py-1.5 rounded-lg">💾 Salvar Todos ({formPreco.mercado})</button></div>
+    <div className="flex justify-between items-center"><span className="text-xs font-extrabold text-slate-700">Itens lidos ({itensEncarte.length} no total):</span><button onClick={aplicarTodosEncarte} className="bg-emerald-700 text-white text-xs font-extrabold px-3 py-1.5 rounded-lg">💾 Salvar Todos ({formPreco.mercado})</button></div>
     <div className="max-h-40 overflow-y-auto space-y-1">{itensEncarte.filter(x => x.reconhecido).map((it, idx) => (<div key={idx} onClick={() => aplicarItemEncarte(it)} className="flex justify-between items-center text-xs bg-slate-50 p-2 rounded-lg border cursor-pointer hover:border-emerald-400"><span><b>{it.prodNome}</b> ({it.marca})</span><span className="font-black text-emerald-700">{fmt(it.valor)}</span></div>))}</div>
   </div>}
 </div></div>}
@@ -414,6 +501,7 @@ function App() {
             <div className="flex items-center gap-3"><div className="w-11 h-11 rounded-full bg-emerald-100 flex items-center justify-center text-2xl">👤</div><div><h2 className="font-black text-base">Consumidor DF</h2><p className="text-xs text-slate-500">Região: <b>{ra}-DF</b> • {nuvemOk ? "🟢 Nuvem Ativa" : "🟡 Offline"}</p></div></div>
             <button onClick={abrirScanner} className="w-full bg-amber-400 text-emerald-950 font-extrabold text-xs py-3 px-4 rounded-xl flex justify-between"><span>📷 Escanear Encarte ou Código</span><span>›</span></button>
             <button onClick={() => { setAbaColab("preco"); setModalColab(true); }} className="w-full bg-emerald-700 text-white font-extrabold text-xs py-3 px-4 rounded-xl flex justify-between"><span>💲 Informar Preço Manual</span><span>›</span></button>
+            <button onClick={() => setModalHistEncarte(true)} className="w-full bg-amber-100 text-amber-950 border border-amber-300 font-extrabold text-xs py-3 px-4 rounded-xl flex justify-between"><span>📋 Itens Lidos dos Encartes ({historicoEncartes.length})</span><span>›</span></button>
             {!jaInstalado && <button onClick={instalarApp} className="w-full bg-slate-800 text-white font-extrabold text-xs py-3 px-4 rounded-xl flex justify-between"><span>📲 Instalar Aplicativo</span><span>›</span></button>}
             <button onClick={resetarDados} className="w-full bg-slate-100 text-slate-700 font-bold text-xs py-3 px-4 rounded-xl flex justify-between"><span>🔄 Restaurar Catálogo Padrão</span><span>›</span></button>
           </div>
