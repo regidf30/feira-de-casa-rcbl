@@ -152,6 +152,7 @@ function App() {
     return Array.isArray(arr) ? arr : [];
   };
 
+  const comprimirFoto = (file) => new Promise((resolve) => { const img = new Image(); img.onload = () => { const max = 1600, s = Math.min(1, max / Math.max(img.width, img.height)), cv = document.createElement("canvas"); cv.width = Math.round(img.width * s); cv.height = Math.round(img.height * s); cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height); cv.toBlob(b => resolve(b || file), "image/jpeg", 0.92); }; img.onerror = () => resolve(file); img.src = URL.createObjectURL(file); });
   const lerImagemEncarte = async (e) => { cancelarScanRef.current = false; setLendoEncarte(true); setProgressoScan({ atual: 0, total: (e.target.files || []).length });
     const files = Array.from(e.target.files || []); if (!files.length) return;
     setItensEncarte([]);
