@@ -102,7 +102,29 @@ function App() {
 
   const processarCodigoLido = async (codigo) => {
     await pararCamera();
-    if (codigo.startsWith("http")) { setScanStatus("QR Code da Nota detectado!"); setTextoExtraido(codigo); window.open(codigo, "_blank"); return; }
+    if (codigo.startsWith("http")) {
+      setTextoExtraido(codigo); setScanStatus("🧾 Consultando itens da Nota Fiscal na SEFAZ-DF...");
+      try {
+        const px = "https://" + ["api", "allorigins", "win"].join(".") + "/get?url=" + encodeURIComponent(codigo);
+        const r = await fetch(px); const j = await r.json();
+        const doc = new DOMParser().parseFromString(j.contents || "", "text/html");
+        const achados = [];
+        doc.querySelectorAll("tr").forEach(tr => {
+          const t = tr.innerText || "";
+          const mNome = t.match(/^([A-ZÀ-ÿ0-9\s\.\-\/]{4,45})/);
+          const mUnit = t.match(/Vl\.?\s*Unit\.?:?\s*R?\$?\s*(\d{1,3}[,\.]\d{2})/i) || t.match(/(\d{1,3}[,\.]\d{2})/);
+          if (mNome && mUnit && !/total|tributo|desconto|troco|cartao|dinheiro/i.test(mNome[1])) {
+            const val = parseFloat(mUnit[1].replace(",", "."));
+            const nomeL = mNome[1].trim();
+            const pm = catalogo.find(p => normTxt(nomeL).includes(normTxt(p.nome.split(" ")[0])));
+            if (val > 0.1 && val < 1500 && nomeL.length > 3) achados.push({ texto: `${nomeL} - ${val}`, valor: val, prodId: pm ? pm.id : "nfc_" + normTxt(nomeL).replace(/[^a-z0-9]+/g, "_").slice(0, 22), prodNome: pm ? pm.nome : nomeL, marca: pm ? pm.marcas[0] : "Diversos", reconhecido: !!pm });
+          }
+        });
+        if (achados.length) { setItensEncarte(achados); setScanStatus(`✅ Nota Fiscal lida! ${achados.length} produto(s) importado(s). Toque em Salvar Todos abaixo!`); return; }
+        setScanStatus("⚠️ Não foi possível extrair os itens automaticamente. Abrindo nota da SEFAZ..."); window.open(codigo, "_blank");
+      } catch { setScanStatus("⚠️ Abrindo link da Nota Fiscal no navegador..."); window.open(codigo, "_blank"); }
+      return;
+    }
     setScanStatus("Buscando produto " + codigo + "...");
     try {
       const api = "https://" + ["world","openfoodfacts","org"].join(".") + "/api/v0/product" + "/" + codigo + ".json";
