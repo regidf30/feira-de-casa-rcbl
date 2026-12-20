@@ -6,3 +6,5 @@
 - **Fluxo PowerShell:** Sempre priorizar comandos prontos para PowerShell e manter os atalhos salvos localmente em COMANDOS_POWERSHELL.txt (ignorado no Git).
 
 - **URLs Inteiras (Sem Encurtamento):** Em scripts e comandos PowerShell, sempre montar URLs concatenando partes (ex.: -join '') para evitar corte ou encurtamento de links ao copiar.
+
+- **UTF-8 PowerShell:** Sempre ler e gravar arquivos de texto/código no PowerShell usando [System.IO.File] com UTF8Encoding(\False) (nunca Get-Content sem -Encoding UTF8) para não corromper emojis ou acentos.
