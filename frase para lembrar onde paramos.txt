@@ -1,4 +1,1 @@
-AIzaSyDO0OelMafcpzrZdgmZOC08wIeGCvurJt8
-
-
-Continuar o projeto Feira de Casa RCBL (D:\Organizado_Reginaldo\02_Projetos_Sistemas_e_IA\FeiraDeCasaRCBL, repo regidf30/feira-de-casa-rcbl). Já temos o PWA responsivo online no GitHub Pages, integrado ao Supabase (ofertas com chave única produto_id,marca,mercado e filtro de validade valido_ate) e o robô diário às 06h no GitHub Actions usando gemini-3.5-flash-lite funcionando com upsert sem duplicados. Próximos passos pendentes: criar o README.md com o link oficial do app na capa do GitHub, exibir a data de validade (Válido até...) nos itens em oferta no frontend e adicionar mais mercados do DF (como Assaí Atacadista) no robô.
+STATUS: fix46 no ar (19/12/2026). Visual app nativo com menu inferior, Ofertas em Destaque retratil (selo REAL), modais Radar de Economia e Comparar Precos, catalogo de 35 produtos com 35 fotos reais locais (img/*.jpg) + busca automatica para novos itens, limpeza automatica de cache SW e robo com Gemini 2.5 Flash.
