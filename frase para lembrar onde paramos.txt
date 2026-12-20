@@ -1,8 +1,0 @@
-Feira de Casa RCBL - Status Atual (fix55 - 20/12/2026):
-1. PWA com Service Worker network-first (rcbl-v20261220-55) e acentuacao corrigida no index.html.
-2. Interface (app.js): busca sem acento (normTxt), barra de progresso e filtro 'Ocultar pegos' na Minha Lista, mercado campeao nos cards de oferta e filtros na aba Proximidade (Mercado, Categoria e So Promocoes).
-3. Robo (scripts/robo_ofertas.mjs + robo-ofertas.yml): UTF-8 sem BOM corrigido, JSON mode no Gemini 2.5 Flash, suporte a encartes PDF e timeout de rede/workflow.
-
---- COMO CONTINUAR NA PROXIMA CONVERSA ---
-Rode no PowerShell e cole no chat (ou anexe o arquivo gerado na Area de Trabalho):
-$p = "C:\temp_rcbl"; Get-Content "C:\temp_rcbl\app.js\REGRAS_PROJETO.md", "C:\temp_rcbl\app.js\frase para lembrar onde paramos.txt" -Raw | Out-File "C:\Users\regid\OneDrive\Área de Trabalho\contexto_rcbl.txt" -Encoding utf8
