@@ -1,4 +1,4 @@
-﻿const CATALOGO = [
+const CATALOGO = [
   { id: 'arroz', categoria: 'Mercearia', nome: 'Arroz Branco 5kg', marcas: ['Tio João', 'Camil', 'Cristal', 'Paiol', 'Urbano', 'Prato Fino', 'Namorado'],
     precos: {
       'Assaí Atacadista': { 'Tio João': 27.90, 'Prato Fino': 29.40, 'Urbano': 25.40, 'Paiol': 24.70, 'Namorado': 26.00, 'Camil': 25.50, 'Cristal': 21.90, promo: ['Cristal'] },
@@ -242,6 +242,25 @@
     }
   }
 ];
+const _mkAll = [...new Set(Object.values(RAS_DF).flat())];
+const _addCat = (id, categoria, nome, marcas, baseP, promoM) => {
+  const precos = {};
+  _mkAll.forEach((mk, idx) => {
+    const fator = 1 + ((idx % 4) * 0.03);
+    const tab = { promo: idx % 3 === 0 ? [promoM] : [] };
+    marcas.forEach((mc, i) => { tab[mc] = +(baseP * fator * (1 + i * 0.04)).toFixed(2); });
+    precos[mk] = tab;
+  });
+  CATALOGO.push({ id, categoria, nome, marcas, precos });
+};
+_addCat('leite_zero', 'Laticínios', 'Leite Zero Lactose 1L', ['Piracanjuba', 'Itambé', 'Parmalat', 'Ninho', 'Italac'], 6.29, 'Piracanjuba');
+_addCat('leite_desnatado', 'Laticínios', 'Leite Desnatado 1L', ['Piracanjuba', 'Itambé', 'Italac', 'Parmalat'], 4.99, 'Piracanjuba');
+_addCat('queijo_mussarela', 'Laticínios', 'Queijo Muçarela 500g', ['Piracanjuba', 'Itambé', 'Presidente', 'Tirolez'], 21.90, 'Piracanjuba');
+_addCat('pao_forma', 'Mercearia', 'Pão de Forma 500g', ['Pullman', 'Wickbold', 'Seven Boys', 'Visconti'], 7.49, 'Pullman');
+_addCat('tomate', 'Hortifrúti', 'Tomate 1kg', ['Hortifrúti DF', 'Selecionado'], 6.99, 'Hortifrúti DF');
+_addCat('cebola', 'Hortifrúti', 'Cebola 1kg', ['Hortifrúti DF', 'Selecionada'], 4.79, 'Hortifrúti DF');
+_addCat('feijao_preto', 'Mercearia', 'Feijão Preto 1kg', ['Camil', 'Kicaldo', 'Tio João', 'Cristal'], 7.29, 'Kicaldo');
+_addCat('sabonete', 'Higiene', 'Sabonete 90g', ['Dove', 'Lux', 'Protex', 'Nivea'], 2.89, 'Protex');
 
 const RAS_DF = {
   'Ceilândia': ['Assaí Atacadista', 'Atacadão', 'Atacadão Dia a Dia', 'Tatico', 'Super Veneza', 'Fort Atacadista'],
