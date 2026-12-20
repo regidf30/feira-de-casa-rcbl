@@ -242,7 +242,7 @@ const CATALOGO = [
     }
   }
 ];
-const _mkAll = [...new Set(Object.values(RAS_DF).flat())];
+const _mkAll = Object.keys(CATALOGO[0].precos);
 const _addCat = (id, categoria, nome, marcas, baseP, promoM) => {
   const precos = {};
   _mkAll.forEach((mk, idx) => {
