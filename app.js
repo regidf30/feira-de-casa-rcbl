@@ -152,14 +152,14 @@ function App() {
     return Array.isArray(arr) ? arr : [];
   };
 
-  const lerImagemEncarte = async (e) => {
+  const lerImagemEncarte = async (e) => { cancelarScanRef.current = false; setLendoEncarte(true); setProgressoScan({ atual: 0, total: (e.target.files || []).length });
     const files = Array.from(e.target.files || []); if (!files.length) return;
     setItensEncarte([]);
     const achados = [];
     let repetidos = 0;
     const modoIA = !!geminiKeyLocal;
     const ignorar = ["total", "subtotal", "troco", "dinheiro", "cartao", "credito", "debito", "pix", "desconto", "tributos", "oferta", "valido", "ate"];
-    for (let idx = 0; idx < files.length; idx++) {
+    try { for (let idx = 0; idx < files.length; idx++) { if (cancelarScanRef.current) { setScanStatus("🛑 Leitura cancelada."); break; } setProgressoScan({ atual: idx + 1, total: files.length });
       setScanStatus(`${modoIA ? "🤖 IA lendo" : "Lendo"} foto ${idx + 1} de ${files.length} • ${achados.length} item(ns)...`);
       try {
         const fotoLeve = await comprimirFoto(files[idx]);
@@ -205,7 +205,7 @@ function App() {
         setScanStatus("⚠️ Falha na foto " + (idx + 1) + ": " + (err.message || err)); return;
       }
     }
-    setScanStatus(achados.length ? `✅ ${achados.length} item(ns) único(s) lido(s) em ${files.length} foto(s) (${repetidos} repetido(s) atualizado(s))!` : (modoIA ? "Nenhum preço encontrado pela IA (verifique sua chave Gemini)." : "Nenhum preço legível encontrado. Dica: cadastre sua Chave IA em Minha Conta!"));
+    } if (!cancelarScanRef.current) setScanStatus(achados.length ? `✅ ${achados.length} item(ns) único(s) lido(s) em ${files.length} foto(s) (${repetidos} repetido(s) atualizado(s))!` : (modoIA ? "Nenhum preço encontrado pela IA (verifique sua chave Gemini)." : "Nenhum preço legível encontrado. Dica: cadastre sua Chave IA em Minha Conta!"));
   };
   const aplicarItemEncarte = (item) => {
     const prod = catalogo.find(p => p.id === item.prodId); if (!prod) return;
@@ -272,6 +272,7 @@ function App() {
   const [buscaHist, setBuscaHist] = useState("");
   const [alertaMelhorOferta, setAlertaMelhorOferta] = useState(null);
   const [geminiKeyLocal, setGeminiKeyLocal] = useState(() => localStorage.getItem("rcbl_gemini_key") || "");
+  const cancelarScanRef = React.useRef(false); const [lendoEncarte, setLendoEncarte] = useState(false); const [progressoScan, setProgressoScan] = useState({ atual: 0, total: 0 });
   const salvarGeminiKeyLocal = (k) => { const limpo = (k || "").trim(); setGeminiKeyLocal(limpo); if (limpo) localStorage.setItem("rcbl_gemini_key", limpo); else localStorage.removeItem("rcbl_gemini_key"); mostrarAviso(limpo ? "🔑 Chave IA salva no seu celular!" : "Chave IA removida."); };
   const iconeProduto = (cat, nome) => {
     const n = (nome || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -409,7 +410,7 @@ function App() {
   </div>
   {abaColab === "scan" && <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
     <div className="p-3 bg-slate-50 rounded-xl border space-y-2"><h4 className="font-bold text-xs">1. Câmera (Código/QR)</h4>{!cameraAtiva ? <button onClick={iniciarCamera} className="bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg">Abrir Câmera</button> : <button onClick={pararCamera} className="bg-rose-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg">Parar Câmera</button>}<div id="leitor-camera" className="w-full max-w-xs mx-auto overflow-hidden rounded-lg"></div></div>
-    <div className="p-3 bg-slate-50 rounded-xl border space-y-2"><h4 className="font-bold text-xs">2. Fotos de Encarte (várias)</h4><select value={formPreco.mercado} onChange={e => setFormPreco(f => ({ ...f, mercado: e.target.value }))} className="w-full border rounded-lg p-1.5 text-xs font-bold bg-white">{(RAS_DF[ra] || []).map(mk => <option key={mk} value={mk}>{mk}</option>)}</select><input type="file" accept="image/*" multiple onChange={lerImagemEncarte} className="block w-full text-xs" /></div>
+    <div className="p-3.5 bg-emerald-50/70 rounded-xl border-2 border-emerald-200 space-y-3"><div><span className="text-[11px] font-black uppercase text-emerald-800">1º Passo • Escolha o supermercado</span><select value={formPreco.mercado} onChange={e => setFormPreco(f => ({ ...f, mercado: e.target.value }))} disabled={lendoEncarte} className="mt-1 w-full border-2 border-emerald-300 rounded-xl p-2 text-xs font-extrabold bg-white">{(RAS_DF[ra] || []).map(mk => <option key={mk} value={mk}>🏪 {mk}</option>)}</select></div><div><span className="text-[11px] font-black uppercase text-emerald-800">2º Passo • Envie as fotos do encarte</span><label className={`mt-1 flex items-center justify-center gap-2 w-full py-2.5 px-3 rounded-xl font-extrabold text-xs cursor-pointer ${lendoEncarte ? "bg-slate-300 text-slate-500 pointer-events-none" : "bg-amber-400 text-emerald-950"}`}><span>📸 {lendoEncarte ? "Lendo fotos..." : "Toque aqui para escolher as fotos"}</span><input type="file" accept="image/*" multiple disabled={lendoEncarte} onChange={lerImagemEncarte} className="hidden" /></label></div>{lendoEncarte && progressoScan.total > 0 && <div className="bg-white p-2.5 rounded-xl border border-emerald-200 space-y-2"><div className="flex justify-between text-[11px] font-extrabold text-emerald-900"><span>Foto {progressoScan.atual} de {progressoScan.total}</span><span>{Math.round((progressoScan.atual / progressoScan.total) * 100)}%</span></div><div className="w-full bg-slate-200 rounded-full h-2.5"><div className="bg-emerald-600 h-2.5 rounded-full" style={{ width: `${Math.round((progressoScan.atual / progressoScan.total) * 100)}%` }}></div></div><button type="button" onClick={() => { cancelarScanRef.current = true; }} className="w-full bg-rose-600 text-white font-extrabold text-xs py-2 rounded-lg">🛑 Cancelar Leitura</button></div>}</div>
   </div>}
   {abaColab === "preco" && <form onSubmit={salvarPreco} className="space-y-2 text-xs">
     <select value={formPreco.prodId} onChange={e => { const p = catalogo.find(x => x.id === e.target.value); setFormPreco(f => ({ ...f, prodId: e.target.value, marca: p?.marcas[0] || "" })); }} className="w-full border rounded-xl p-2 font-bold">{catalogo.map(p => <option key={p.id} value={p.id}>{p.nome}</option>)}</select>
@@ -437,7 +438,7 @@ function App() {
   </form>}
   {scanStatus && <p className="text-xs font-bold text-emerald-800 bg-emerald-50 px-3 py-2 rounded-lg">{scanStatus}</p>}
   {itensEncarte.length > 0 && <div className="space-y-2 border-t pt-2">
-    <div className="flex justify-between items-center"><span className="text-xs font-extrabold text-slate-700">Itens lidos ({itensEncarte.length} no total):</span><button onClick={aplicarTodosEncarte} className="bg-emerald-700 text-white text-xs font-extrabold px-3 py-1.5 rounded-lg">💾 Salvar Todos ({formPreco.mercado})</button></div>
+    <div className="bg-emerald-50 border border-emerald-300 p-2.5 rounded-xl space-y-2"><div className="flex justify-between items-center"><span className="text-[11px] font-black uppercase text-emerald-900">3º Passo • Confirme e Salve ({itensEncarte.length} itens)</span>{!lendoEncarte && <button type="button" onClick={() => { setItensEncarte([]); setScanStatus(""); }} className="text-[11px] text-rose-700 font-bold underline">🗑️ Limpar</button>}</div><button type="button" onClick={aplicarTodosEncarte} className="w-full bg-emerald-700 text-white text-xs font-extrabold py-2.5 rounded-xl">💾 Salvar Todos no {formPreco.mercado}</button></div>
     <div className="max-h-40 overflow-y-auto space-y-1">{itensEncarte.map((it, idx) => (<div key={idx} onClick={() => aplicarItemEncarte(it)} className="flex justify-between items-center text-xs bg-slate-50 p-2 rounded-lg border cursor-pointer hover:border-emerald-400"><span><b>{it.prodNome}</b> ({it.marca})</span><span className="font-black text-emerald-700">{fmt(it.valor)}</span></div>))}</div>
   </div>}
 </div></div>}
