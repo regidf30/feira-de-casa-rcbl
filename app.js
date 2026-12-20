@@ -158,7 +158,7 @@ function App() {
     const b64 = await blobParaBase64(blob);
     const hoje = new Date().toISOString().split("T")[0];
     const padraoVal = new Date(Date.now() + 3 * 86400000).toISOString().split("T")[0];
-    const prompt = `Analise esta imagem (pode ser encarte de ofertas OU cupom/nota fiscal NFC-e, mesmo se estiver de lado ou de cabeça para baixo) do mercado ${mercado}, Ceilândia-DF. Hoje é ${hoje}. Extraia TODOS os produtos com preço UNITÁRIO visível (em nota fiscal, pegue sempre o valor unitário de cada item e ignore totais, descontos e pagamentos). Se o item corresponder a algum do catálogo de referência ${JSON.stringify(CATALOGO.map(c => ({id: c.id, nome: c.nome})))}, use o mesmo "id"; caso contrário, crie um id curto "enc_nome". Retorne APENAS JSON: [{"id":"id","nome":"Produto e peso","marca":"Marca","preco":12.99,"valido_ate":"${padraoVal}","catalogo":true}]`;
+    const prompt = `Analise esta imagem (pode ser encarte de ofertas OU cupom/nota fiscal NFC-e, mesmo se estiver de lado ou de cabeça para baixo) do mercado ${mercado}, Ceilândia-DF. Hoje é ${hoje}. Extraia TODOS os produtos com preço UNITÁRIO visível (em nota fiscal, pegue sempre o valor unitário de cada item e ignore totais, descontos e pagamentos). Se não houver produtos visíveis mas houver uma Chave de Acesso de 44 dígitos da NFC-e, retorne [{"id":"chave_nfce","nome":"CHAVE_NFCE","marca":"SEFAZ","preco":1,"chave44":"OS_44_DIGITOS"}]. Se o item corresponder a algum do catálogo de referência ${JSON.stringify(CATALOGO.map(c => ({id: c.id, nome: c.nome})))}, use o mesmo "id"; caso contrário, crie um id curto "enc_nome". Retorne APENAS JSON: [{"id":"id","nome":"Produto e peso","marca":"Marca","preco":12.99,"valido_ate":"${padraoVal}","catalogo":true}]`;
     const hostG = ["generativelanguage", "googleapis", "com"].join(".");
     const urlG = `https://${hostG}/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(geminiKeyLocal)}`;
     const resp = await fetch(urlG, {
@@ -189,7 +189,7 @@ function App() {
         const fotoLeve = await comprimirFoto(files[idx]);
         if (modoIA) {
           const itensIA = await lerFotoComGemini(fotoLeve, formPreco.mercado);
-          itensIA.forEach(it => {
+          for (const it of itensIA) { if (it.chave44 && /^\d{44}$/.test(it.chave44)) { setScanStatus("🧾 Chave de 44 números lida da foto! Abrindo nota na SEFAZ-DF..."); window.open("http://" + ["dec","fazenda","df","gov","br"].join(".") + "/ConsultarNFCe.aspx?chNFe=" + it.chave44 + "&nVersao=100&tpAmb=1", "_blank"); continue; }
             const valor = Number(it.preco);
             if (!it.nome || !valor || valor <= 0.1 || valor >= 1500) return;
             const pm = catalogo.find(p => p.id === it.id || normTxt(p.nome) === normTxt(it.nome));
@@ -198,7 +198,7 @@ function App() {
             const existente = achados.findIndex(x => x.prodId === prodIdFinal && normTxt(x.marca) === normTxt(marcaFinal));
             const novoObj = { texto: `${it.nome} - ${valor}`, valor, prodId: prodIdFinal, prodNome: pm ? pm.nome : it.nome.trim(), marca: marcaFinal, reconhecido: !!pm };
             if (existente >= 0) { repetidos++; achados[existente] = novoObj; } else { achados.push(novoObj); }
-          });
+          }
         } else {
           const { data: { text } } = await Tesseract.recognize(fotoLeve, "por");
           setTextoExtraido(prev => prev + "\n" + text);
@@ -222,7 +222,7 @@ function App() {
               const novoObj = { texto: linha, valor, prodId: prodIdFinal, prodNome: nomeLimpo, marca: marcaDetectada, reconhecido: !!pm };
               if (existente >= 0) { repetidos++; achados[existente] = novoObj; } else { achados.push(novoObj); }
             }
-          });
+          }
         }
         setItensEncarte([...achados]);
       } catch (err) {
@@ -436,7 +436,7 @@ function App() {
   </div>
   {abaColab === "scan" && <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
     <div className="p-3 bg-slate-50 rounded-xl border space-y-2"><h4 className="font-bold text-xs">1. Câmera (Código/QR)</h4>{!cameraAtiva ? <button onClick={iniciarCamera} className="bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg">Abrir Câmera</button> : <button onClick={pararCamera} className="bg-rose-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg">Parar Câmera</button>}<div id="leitor-camera" className="w-full max-w-xs mx-auto overflow-hidden rounded-lg"></div></div>
-    <div className="p-3.5 bg-emerald-50/70 rounded-xl border-2 border-emerald-200 space-y-3"><div><span className="text-[11px] font-black uppercase text-emerald-800">1º Passo • Escolha o supermercado</span><select value={formPreco.mercado} onChange={e => setFormPreco(f => ({ ...f, mercado: e.target.value }))} disabled={lendoEncarte} className="mt-1 w-full border-2 border-emerald-300 rounded-xl p-2 text-xs font-extrabold bg-white">{(RAS_DF[ra] || []).map(mk => <option key={mk} value={mk}>🏪 {mk}</option>)}</select></div><div><span className="text-[11px] font-black uppercase text-emerald-800">2º Passo • Envie fotos de encarte ou nota fiscal</span><label className={`mt-1 flex items-center justify-center gap-2 w-full py-2.5 px-3 rounded-xl font-extrabold text-xs cursor-pointer ${lendoEncarte ? "bg-slate-300 text-slate-500 pointer-events-none" : "bg-amber-400 text-emerald-950"}`}><span>📸 {lendoEncarte ? "Lendo fotos..." : "Toque aqui para escolher as fotos"}</span><input type="file" accept="image/*" multiple disabled={lendoEncarte} onChange={lerImagemEncarte} className="hidden" /></label></div>{lendoEncarte && progressoScan.total > 0 && <div className="bg-white p-2.5 rounded-xl border border-emerald-200 space-y-2"><div className="flex justify-between text-[11px] font-extrabold text-emerald-900"><span>Foto {progressoScan.atual} de {progressoScan.total}</span><span>{Math.round((progressoScan.atual / progressoScan.total) * 100)}%</span></div><div className="w-full bg-slate-200 rounded-full h-2.5"><div className="bg-emerald-600 h-2.5 rounded-full" style={{ width: `${Math.round((progressoScan.atual / progressoScan.total) * 100)}%` }}></div></div><button type="button" onClick={() => { cancelarScanRef.current = true; }} className="w-full bg-rose-600 text-white font-extrabold text-xs py-2 rounded-lg">🛑 Cancelar Leitura</button></div>}</div>
+    <div className="p-3.5 bg-emerald-50/70 rounded-xl border-2 border-emerald-200 space-y-3"><div><span className="text-[11px] font-black uppercase text-emerald-800">1º Passo • Escolha o supermercado</span><select value={formPreco.mercado} onChange={e => setFormPreco(f => ({ ...f, mercado: e.target.value }))} disabled={lendoEncarte} className="mt-1 w-full border-2 border-emerald-300 rounded-xl p-2 text-xs font-extrabold bg-white">{(RAS_DF[ra] || []).map(mk => <option key={mk} value={mk}>🏪 {mk}</option>)}</select></div><div><span className="text-[11px] font-black uppercase text-emerald-800">2º Passo • Envie fotos de encarte ou nota fiscal</span><label className={`mt-1 flex items-center justify-center gap-2 w-full py-3.5 px-4 rounded-xl font-black text-sm cursor-pointer ${lendoEncarte ? "bg-slate-300 text-slate-500 pointer-events-none" : "bg-amber-400 text-emerald-950"}`}><span>📸 {lendoEncarte ? "Lendo fotos..." : "Toque aqui para escolher as fotos"}</span><input type="file" accept="image/*" multiple disabled={lendoEncarte} onChange={lerImagemEncarte} className="hidden" /></label><p className="mt-2 text-xs leading-relaxed text-emerald-950 bg-white/90 border border-emerald-200 p-2.5 rounded-xl">💡 <b>Dica fácil:</b> Se o QR Code da nota falhar, basta tirar uma foto dos <b>produtos</b> ou daqueles <b>44 números</b> impressos no final da nota e enviar aqui — o app lê tudo sozinho sem você precisar digitar nada!</p></div>{lendoEncarte && progressoScan.total > 0 && <div className="bg-white p-2.5 rounded-xl border border-emerald-200 space-y-2"><div className="flex justify-between text-[11px] font-extrabold text-emerald-900"><span>Foto {progressoScan.atual} de {progressoScan.total}</span><span>{Math.round((progressoScan.atual / progressoScan.total) * 100)}%</span></div><div className="w-full bg-slate-200 rounded-full h-2.5"><div className="bg-emerald-600 h-2.5 rounded-full" style={{ width: `${Math.round((progressoScan.atual / progressoScan.total) * 100)}%` }}></div></div><button type="button" onClick={() => { cancelarScanRef.current = true; }} className="w-full bg-rose-600 text-white font-extrabold text-xs py-2 rounded-lg">🛑 Cancelar Leitura</button></div>}</div>
   </div>}
   {abaColab === "preco" && <form onSubmit={salvarPreco} className="space-y-2 text-xs">
     <select value={formPreco.prodId} onChange={e => { const p = catalogo.find(x => x.id === e.target.value); setFormPreco(f => ({ ...f, prodId: e.target.value, marca: p?.marcas[0] || "" })); }} className="w-full border rounded-xl p-2 font-bold">{catalogo.map(p => <option key={p.id} value={p.id}>{p.nome}</option>)}</select>
