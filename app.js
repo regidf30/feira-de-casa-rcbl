@@ -1,8 +1,8 @@
-﻿const { useState, useMemo, useEffect, useRef } = React;
+const { useState, useMemo, useEffect, useRef } = React;
 const _wikiCache = JSON.parse(localStorage.getItem("rcbl_wiki_imgs") || "{}");
 function FotoProduto({ prod, icone }) {
   const isLocal = !String(prod.id).startsWith("prod_");
-  const [url, setUrl] = useState(isLocal ? `./img/${prod.id}.jpg?v=54` : (_wikiCache[prod.id] || ""));
+  const [url, setUrl] = useState(isLocal ? `./img/${prod.id}.jpg?v=55` : (_wikiCache[prod.id] || ""));
   useEffect(() => {
     if (isLocal || _wikiCache[prod.id]) return;
     const q = encodeURIComponent(prod.nome.replace(/\d+(kg|g|ml|l|un)/gi, "").trim());
@@ -176,7 +176,7 @@ function App() {
     setItensEncarte([]);
     validos.forEach(v => { const pObj = catalogo.find(x => x.id === v.prodId); enviarOfertaNuvem({ prodId: v.prodId, prodNome: pObj?.nome || "", categoria: pObj?.categoria || "Mercearia", marca: v.marca || pObj?.marcas[0], mercado: formPreco.mercado, preco: v.valor, promo: true }); }); mostrarAviso(validos.length + " oferta(s) salva(s) na nuvem até " + validade.split("-").reverse().join("/") + "!");
   };
-  const sugestoes = busca.trim() ? catalogo.filter(p => p.nome.toLowerCase().includes(busca.toLowerCase()) || p.marcas.some(m => m.toLowerCase().includes(busca.toLowerCase()))) : [];
+  const sugestoes = busca.trim() ? catalogo.filter(p => normTxt(p.nome).includes(normTxt(busca)) || p.marcas.some(m => normTxt(m).includes(normTxt(busca)))) : [];
   const addItem = (id) => { setLista(prev => { const idx = prev.findIndex(i => i.id === id && i.marca === "Qualquer marca"); if (idx > -1) { const c = [...prev]; c[idx].qtd += 1; return c; } return [...prev, { id, marca: "Qualquer marca", qtd: 1, pego: false }]; }); setBusca(""); }; const togglePego = (idx) => setLista(prev => prev.map((it, i) => i === idx ? { ...it, pego: !it.pego } : it));
   const mudarQtd = (idx, d) => setLista(prev => prev.map((it, i) => i === idx ? { ...it, qtd: it.qtd + d } : it).filter(i => i.qtd > 0));
   const mudarMarca = (idx, marca) => setLista(prev => prev.map((it, i) => i === idx ? { ...it, marca } : it));
@@ -205,10 +205,15 @@ function App() {
     for (const k in mapa) { if (n.includes(k)) return mapa[k]; }
     return "🛒";
   };
+  const [ocultarPegos, setOcultarPegos] = useState(false);
+  const [filtroCatProx, setFiltroCatProx] = useState("Todas");
+  const [filtroMkProx, setFiltroMkProx] = useState("Todos");
+  const [soPromoProx, setSoPromoProx] = useState(false);
   const ofertasDestaque = useMemo(() => catalogo.map(p => {
-    let menor = Infinity, promo = false;
-    p.marcas.forEach(m => { const info = infoMarcaRA(p, m); if (info.min && info.min < menor) { menor = info.min; promo = info.promo; } });
-    const isReal = (RAS_DF[ra] || []).some(mk => p.marcas.some(m => (p.precos[mk]?.validades || {})[m])); return { ...p, menorPreco: menor === Infinity ? null : menor, emPromo: promo, isReal };
+    let menor = Infinity, promo = false, melhorMercado = "";
+    (RAS_DF[ra] || []).forEach(mk => { const t = p.precos[mk] || {}; p.marcas.forEach(m => { if (typeof t[m] === "number" && t[m] < menor) { menor = t[m]; melhorMercado = mk; promo = (t.promo || []).includes(m); } }); });
+    const isReal = (RAS_DF[ra] || []).some(mk => p.marcas.some(m => (p.precos[mk]?.validades || {})[m]));
+    return { ...p, menorPreco: menor === Infinity ? null : menor, emPromo: promo, isReal, melhorMercado };
   }).filter(x => x.menorPreco !== null).sort((a, b) => (b.isReal - a.isReal) || (b.emPromo - a.emPromo) || (a.menorPreco - b.menorPreco)), [catalogo, ra]);
 
   const abrirScanner = () => { setAbaColab("scanner"); setModalColab(true); window.scrollTo({ top: 0, behavior: "smooth" }); };
@@ -275,16 +280,18 @@ function App() {
               <button onClick={() => setAbaNav("proximidade")} className="text-xs font-extrabold text-emerald-700">Ver todas ›</button>
             </div>
             {verDestaque && <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              {ofertasDestaque.slice(0, 4).map(prod => (
+              {ofertasDestaque.slice(0, 4).map(prod => { const naL = lista.find(x => x.id === prod.id); return (
                 <div key={prod.id} className="bg-white p-2.5 rounded-xl border border-slate-200/70 shadow-sm flex flex-col justify-between text-center">
-                  <div>
+                  <div onClick={() => { setProdCompId(prod.id); setModalComparar(true); }} className="cursor-pointer">
                     <FotoProduto prod={prod} icone={iconeProduto(prod.categoria, prod.nome)} />
-                    {prod.isReal && <span className="inline-block bg-emerald-100 text-emerald-800 text-[9px] font-black px-1.5 py-0.5 rounded-full mb-0.5">🟢 REAL</span>}<p className="font-bold text-xs text-slate-800 line-clamp-1">{prod.nome}</p>
+                    {prod.isReal && <span className="inline-block bg-emerald-100 text-emerald-800 text-[9px] font-black px-1.5 py-0.5 rounded-full mb-0.5">🟢 REAL</span>}
+                    <p className="font-bold text-xs text-slate-800 line-clamp-1">{prod.nome}</p>
                     <p className="font-black text-sm text-emerald-800 mt-0.5">{fmt(prod.menorPreco)}</p>
+                    {prod.melhorMercado && <p className="text-[10px] text-slate-500 font-semibold truncate">🏪 {prod.melhorMercado}</p>}
                   </div>
-                  <button onClick={() => { addItem(prod.id); mostrarAviso(`${prod.nome} adicionado à lista!`); }} className="mt-2 w-full bg-emerald-700 text-white font-bold text-[11px] py-1 rounded-lg">+ Lista</button>
+                  <button onClick={() => { addItem(prod.id); mostrarAviso(`${prod.nome} adicionado à lista!`); }} className={`mt-2 w-full ${naL ? "bg-amber-400 text-emerald-950" : "bg-emerald-700 text-white"} font-bold text-[11px] py-1 rounded-lg`}>{naL ? `✓ Na lista (${naL.qtd})` : "+ Lista"}</button>
                 </div>
-              ))}
+              ); })}
             </div>}
           </div>
 
@@ -309,7 +316,8 @@ function App() {
             </div>
             <div className="flex flex-wrap gap-1.5">{categorias.map(cat => <button key={cat} onClick={() => setCatAtiva(cat)} className={`text-xs px-2.5 py-1 rounded-full font-medium ${catAtiva === cat ? "bg-emerald-700 text-white" : "bg-slate-100 text-slate-600"}`}>{cat}</button>)}</div>
             <div className="flex flex-wrap gap-1.5">{(verTodosProds || catAtiva !== "Todas" ? catalogoFiltrado : catalogoFiltrado.slice(0, 6)).map(p => <button key={p.id} onClick={() => addItem(p.id)} className="text-xs bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-1 rounded-full">+ {p.nome}</button>)}{catAtiva === "Todas" && catalogoFiltrado.length > 6 && <button onClick={() => setVerTodosProds(!verTodosProds)} className="text-xs bg-slate-200 text-slate-700 font-bold px-2.5 py-1 rounded-full">{verTodosProds ? "Menos" : "+ Ver todos"}</button>}</div>
-            {lista.length === 0 ? <div className="text-center py-5 bg-slate-50 rounded-xl space-y-2"><p className="text-xs font-bold text-slate-500">Busque ou toque nos itens acima para montar sua lista</p>{Object.entries(listasSalvas).map(([nome, its]) => <div key={nome} className="flex gap-1.5"><button onClick={() => carregarFavorita(nome)} className="flex-1 bg-amber-400 text-amber-950 font-extrabold text-xs py-2 px-3 rounded-xl text-left">📂 {nome} ({its.length})</button><button onClick={() => excluirFavorita(nome)} className="bg-rose-100 text-rose-700 font-bold px-3 rounded-xl">✕</button></div>)}</div> : <div className="space-y-2">{lista.map((item, idx) => { const prod = catalogo.find(p => p.id === item.id); if (!prod) return null; return (<div key={idx} className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 ${item.pego ? "bg-emerald-50 opacity-75" : "bg-slate-50"}`}><input type="checkbox" checked={!!item.pego} onChange={() => togglePego(idx)} className="w-5 h-5 accent-emerald-700 shrink-0" /><div className="min-w-0 flex-1"><p className={`font-semibold text-sm truncate ${item.pego ? "line-through text-slate-500" : ""}`}>{prod.nome}</p><select value={item.marca} onChange={e => mudarMarca(idx, e.target.value)} className="mt-1 w-full text-xs bg-white border rounded px-2 py-1"><option value="Qualquer marca">Qualquer marca (Menor)</option>{prod.marcas.map(m => { const inf = infoMarcaRA(prod, m); return <option key={m} value={m}>{m}{inf.min ? ` — ${fmt(inf.min)}` : ""}</option>; })}</select></div><div className="flex items-center gap-1.5 shrink-0"><button onClick={() => mudarQtd(idx, -1)} className="w-7 h-7 bg-white border rounded font-bold">-</button><span className="font-bold text-sm w-4 text-center">{item.qtd}</span><button onClick={() => mudarQtd(idx, 1)} className="w-7 h-7 bg-emerald-600 text-white rounded font-bold">+</button><button onClick={() => setLista(prev => prev.filter((_, i) => i !== idx))} className="px-1">🗑️</button></div></div>); })}</div>}
+            {lista.length > 0 && (() => { const pegos = lista.filter(x => x.pego).length; const pct = Math.round((pegos / lista.length) * 100); return (<div className="bg-slate-50 p-2.5 rounded-xl border space-y-1.5"><div className="flex justify-between items-center text-xs"><span className="font-bold text-slate-700">🛒 No carrinho: {pegos}/{lista.length} ({pct}%)</span>{pegos > 0 && <button onClick={() => setOcultarPegos(!ocultarPegos)} className="text-[11px] font-extrabold text-emerald-700 underline">{ocultarPegos ? "Mostrar pegos" : "Ocultar pegos"}</button>}</div><div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden"><div className="h-full bg-emerald-600 transition-all" style={{ width: pct + "%" }}></div></div></div>); })()}
+            {lista.length === 0 ? <div className="text-center py-5 bg-slate-50 rounded-xl space-y-2"><p className="text-xs font-bold text-slate-500">Busque ou toque nos itens acima para montar sua lista</p>{Object.entries(listasSalvas).map(([nome, its]) => <div key={nome} className="flex gap-1.5"><button onClick={() => carregarFavorita(nome)} className="flex-1 bg-amber-400 text-amber-950 font-extrabold text-xs py-2 px-3 rounded-xl text-left">📂 {nome} ({its.length})</button><button onClick={() => excluirFavorita(nome)} className="bg-rose-100 text-rose-700 font-bold px-3 rounded-xl">✕</button></div>)}</div> : <div className="space-y-2">{lista.map((item, idx) => { if (ocultarPegos && item.pego) return null; const prod = catalogo.find(p => p.id === item.id); if (!prod) return null; return (<div key={idx} className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 ${item.pego ? "bg-emerald-50 opacity-75" : "bg-slate-50"}`}><input type="checkbox" checked={!!item.pego} onChange={() => togglePego(idx)} className="w-5 h-5 accent-emerald-700 shrink-0" /><div className="min-w-0 flex-1"><p className={`font-semibold text-sm truncate ${item.pego ? "line-through text-slate-500" : ""}`}>{prod.nome}</p><select value={item.marca} onChange={e => mudarMarca(idx, e.target.value)} className="mt-1 w-full text-xs bg-white border rounded px-2 py-1"><option value="Qualquer marca">Qualquer marca (Menor)</option>{prod.marcas.map(m => { const inf = infoMarcaRA(prod, m); return <option key={m} value={m}>{m}{inf.min ? ` — ${fmt(inf.min)}` : ""}</option>; })}</select></div><div className="flex items-center gap-1.5 shrink-0"><button onClick={() => mudarQtd(idx, -1)} className="w-7 h-7 bg-white border rounded font-bold">-</button><span className="font-bold text-sm w-4 text-center">{item.qtd}</span><button onClick={() => mudarQtd(idx, 1)} className="w-7 h-7 bg-emerald-600 text-white rounded font-bold">+</button><button onClick={() => setLista(prev => prev.filter((_, i) => i !== idx))} className="px-1">🗑️</button></div></div>); })}</div>}
           </div>
           {lista.length > 0 && melhor && (
             <div ref={resumoRef} className="space-y-3">
@@ -341,9 +349,11 @@ function App() {
               </div>
             ))}
           </div>
-          <div className="bg-white p-4 rounded-2xl shadow-sm border space-y-2.5">
-            <h3 className="font-black text-base text-slate-800">🏷️ Ofertas em {ra}</h3>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">{ofertasDestaque.map(prod => (<div key={prod.id} className="bg-slate-50 border rounded-xl p-2.5 text-center"><FotoProduto prod={prod} icone={iconeProduto(prod.categoria, prod.nome)} /><p className="font-bold text-xs line-clamp-1">{prod.nome}</p><p className="font-black text-sm text-emerald-700 mt-0.5">{fmt(prod.menorPreco)}</p><button onClick={() => { addItem(prod.id); mostrarAviso(`${prod.nome} adicionado!`); }} className="mt-1.5 w-full bg-emerald-700 text-white font-bold text-[11px] py-1 rounded-lg">+ Lista</button></div>))}</div>
+          <div className="bg-white p-4 rounded-2xl shadow-sm border space-y-3">
+            <div className="flex flex-wrap justify-between items-center gap-2"><h3 className="font-black text-base text-slate-800">🏷️ Ofertas em {ra}</h3><button onClick={() => setSoPromoProx(!soPromoProx)} className={`text-xs font-extrabold px-2.5 py-1 rounded-full border ${soPromoProx ? "bg-amber-400 text-emerald-950 border-amber-500" : "bg-slate-100 text-slate-600"}`}>{soPromoProx ? "🔥 Só Promoções (Ativo)" : "🔥 Só Promoções"}</button></div>
+            <div className="flex gap-1.5 overflow-x-auto pb-1">{["Todos", ...(RAS_DF[ra] || [])].map(mk => <button key={mk} onClick={() => setFiltroMkProx(mk)} className={`text-xs px-2.5 py-1 rounded-full font-bold whitespace-nowrap ${filtroMkProx === mk ? "bg-emerald-700 text-white" : "bg-slate-100 text-slate-600"}`}>{mk === "Todos" ? "🏪 Todos mercados" : mk}</button>)}</div>
+            <div className="flex gap-1.5 overflow-x-auto pb-1">{categorias.map(cat => <button key={cat} onClick={() => setFiltroCatProx(cat)} className={`text-xs px-2.5 py-1 rounded-full font-medium whitespace-nowrap ${filtroCatProx === cat ? "bg-emerald-700 text-white" : "bg-slate-100 text-slate-600"}`}>{cat}</button>)}</div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">{ofertasDestaque.filter(p => (filtroCatProx === "Todas" || p.categoria === filtroCatProx) && (filtroMkProx === "Todos" || p.melhorMercado === filtroMkProx) && (!soPromoProx || p.emPromo || p.isReal)).map(prod => { const naL = lista.find(x => x.id === prod.id); return (<div key={prod.id} className="bg-slate-50 border rounded-xl p-2.5 text-center flex flex-col justify-between"><div onClick={() => { setProdCompId(prod.id); setModalComparar(true); }} className="cursor-pointer"><FotoProduto prod={prod} icone={iconeProduto(prod.categoria, prod.nome)} /><p className="font-bold text-xs line-clamp-1">{prod.nome}</p><p className="font-black text-sm text-emerald-700 mt-0.5">{fmt(prod.menorPreco)}</p>{prod.melhorMercado && <p className="text-[10px] text-slate-500 font-semibold truncate">🏪 {prod.melhorMercado}</p>}</div><button onClick={() => { addItem(prod.id); mostrarAviso(`${prod.nome} adicionado!`); }} className={`mt-1.5 w-full ${naL ? "bg-amber-400 text-emerald-950" : "bg-emerald-700 text-white"} font-bold text-[11px] py-1 rounded-lg`}>{naL ? `✓ Na lista (${naL.qtd})` : "+ Lista"}</button></div>); })}</div>
           </div>
         </div>
       )}
