@@ -47,14 +47,14 @@ const FONTES_DF = [
 ];
 
 async function fetchTimeout(u, opts = {}, ms = 15000) {
-  return fetch(u, { ...opts, headers: { "User-Agent": "Mozilla/5.0", ...(opts.headers || {}) }, signal: AbortSignal.timeout(ms) });
+  return fetch(u, { ...opts, headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36", ...(opts.headers || {}) }, signal: AbortSignal.timeout(ms) });
 }
 
 async function extrairMidiasDaPagina(fonte) {
   let midias = [];
   const base = fonte.url.replace(/\/$/, "");
   if (fonte.tipo === "wp") {
-    for (const rota of ["/wp-json/wp/v2/media?per_page=30", "/wp-json/wp/v2/media?search=Brasilia&per_page=15", "/wp-json/wp/v2/media?search=DF&per_page=15", "/wp-json/wp/v2/pages?per_page=20"]) {
+    for (const rota of ["/wp-json/wp/v2/media?per_page=30&orderby=date&order=desc", "/wp-json/wp/v2/media?search=Brasilia&per_page=15", "/wp-json/wp/v2/media?search=DF&per_page=15", "/wp-json/wp/v2/pages?per_page=20"]) {
       try {
         const rApi = await fetchTimeout(base + rota);
         if (rApi.ok) {
