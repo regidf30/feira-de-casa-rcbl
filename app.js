@@ -105,8 +105,9 @@ function App() {
     if (codigo.startsWith("http")) {
       setTextoExtraido(codigo); setScanStatus("🧾 Consultando itens da Nota Fiscal na SEFAZ-DF...");
       try {
+        const ctrl = new AbortController(); setTimeout(() => ctrl.abort(), 6000);
         const px = "https://" + ["api", "allorigins", "win"].join(".") + "/get?url=" + encodeURIComponent(codigo);
-        const r = await fetch(px); const j = await r.json();
+        const r = await fetch(px, { signal: ctrl.signal }); const j = await r.json();
         const doc = new DOMParser().parseFromString(j.contents || "", "text/html");
         const achados = [];
         doc.querySelectorAll("tr").forEach(tr => {
