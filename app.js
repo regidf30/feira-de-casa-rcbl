@@ -146,7 +146,7 @@ function App() {
         contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: "image/jpeg", data: b64 } }] }]
       })
     });
-    if (!resp.ok) throw new Error("HTTP " + resp.status);
+    if (!resp.ok) { const errTxt = await resp.text(); throw new Error("HTTP " + resp.status + ": " + errTxt.slice(0, 120)); }
     const data = await resp.json();
     const arr = JSON.parse(data?.candidates?.[0]?.content?.parts?.[0]?.text || "[]");
     return Array.isArray(arr) ? arr : [];
@@ -202,7 +202,7 @@ function App() {
         }
         setItensEncarte([...achados]);
       } catch (err) {
-        console.warn("Falha na foto " + (idx + 1), err);
+        setScanStatus("⚠️ Falha na foto " + (idx + 1) + ": " + (err.message || err)); return;
       }
     }
     setScanStatus(achados.length ? `✅ ${achados.length} item(ns) único(s) lido(s) em ${files.length} foto(s) (${repetidos} repetido(s) atualizado(s))!` : (modoIA ? "Nenhum preço encontrado pela IA (verifique sua chave Gemini)." : "Nenhum preço legível encontrado. Dica: cadastre sua Chave IA em Minha Conta!"));
