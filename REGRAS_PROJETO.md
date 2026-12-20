@@ -3,3 +3,4 @@
 2. Validar trechos com .Contains() antes de alterar app.js, checar duplicidade (promptInstalar, dicaIos, jaInstalado) e atualizar versao (?v=fixXX no index.html e rcbl-v... no sw.js).
 3. Nunca escrever URLs completas diretamente em comandos ou texto solto; concatenar ou exibir em bloco de codigo.
 4. Dividir scripts maiores que 1500 caracteres em partes menores que 1300 caracteres para nao quebrar na copia.
+- **Fluxo PowerShell:** Sempre priorizar comandos prontos para PowerShell e manter os atalhos salvos localmente em COMANDOS_POWERSHELL.txt (ignorado no Git).
