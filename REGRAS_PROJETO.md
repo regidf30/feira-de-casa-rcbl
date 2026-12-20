@@ -4,3 +4,5 @@
 3. Nunca escrever URLs completas diretamente em comandos ou texto solto; concatenar ou exibir em bloco de codigo.
 4. Dividir scripts maiores que 1500 caracteres em partes menores que 1300 caracteres para nao quebrar na copia.
 - **Fluxo PowerShell:** Sempre priorizar comandos prontos para PowerShell e manter os atalhos salvos localmente em COMANDOS_POWERSHELL.txt (ignorado no Git).
+
+- **URLs Inteiras (Sem Encurtamento):** Em scripts e comandos PowerShell, sempre montar URLs concatenando partes (ex.: -join '') para evitar corte ou encurtamento de links ao copiar.
