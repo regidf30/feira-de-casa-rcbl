@@ -87,7 +87,7 @@ async function analisarMidiaComGemini(midiaUrl, mercado) {
     buf = Buffer.from(midiaUrl.split(",")[1], "base64");
   } else {
     try {
-      const res = await fetchTimeout(midiaUrl, {}, 25000);
+      const res = await fetchTimeout(midiaUrl, { headers: { Referer: new URL(midiaUrl).origin + "/", Accept: "image/*,application/pdf,*/*" } }, 25000);
       if (!res.ok) return [];
       buf = Buffer.from(await res.arrayBuffer());
       if (buf.length < 4000 || buf.length > 8 * 1024 * 1024) return [];
