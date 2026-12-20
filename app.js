@@ -182,7 +182,7 @@ function App() {
   const enviarWhatsApp = (misto = false) => { if (!melhor) return; let txt = `*Feira de Casa RCBL - ${ra}*\n\n`; if (misto) { txt += `*Compra Mista - Total: ${fmt(compraMista.total)}*\n\n`; compraMista.itens.forEach(it => { txt += `- ${it.qtd}x ${it.nome} (${it.marcaUsada}) -> *${it.mercado}*: ${fmt(it.sub)}\n`; }); } else { txt += `*${melhor.mercado} - Total: ${fmt(melhor.total)}*\n\n`; melhor.itens.forEach(it => { txt += `- ${it.qtd}x ${it.nome} (${it.marcaUsada}): ${fmt(it.sub)}\n`; }); } navigator.clipboard.writeText(txt); mostrarAviso("Lista copiada!"); };
   const prodSelecionado = catalogo.find(p => p.id === formPreco.prodId) || catalogo[0];
 
-  const [abaNav, setAbaNav] = useState("inicio");
+  const [abaNav, setAbaNav] = useState("inicio"); const [modalRadar, setModalRadar] = useState(false);
   const iconeProduto = (cat, nome) => {
     const n = (nome || "").toLowerCase();
     if (n.includes("maca") || n.includes("maçã")) return "🍎";
@@ -215,7 +215,7 @@ function App() {
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-11 h-11 rounded-2xl bg-emerald-600/80 border border-emerald-400/40 flex items-center justify-center text-2xl shrink-0">🛒</div>
               <div className="min-w-0">
-                <h1 className="text-lg sm:text-xl font-black leading-tight truncate">Feira de Casa <span className="text-amber-300">RCBL</span></h1>
+                <h1 className="text-[15px] sm:text-xl font-black leading-tight whitespace-nowrap">Feira de Casa <span className="text-amber-300">RCBL</span></h1>
                 <p className="text-[11px] sm:text-xs text-emerald-100 italic truncate">Economize nas compras da sua família.</p>
               </div>
             </div>
@@ -239,6 +239,7 @@ function App() {
           </div>
         </div>
       </div>
+      {modalRadar && <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50" onClick={() => setModalRadar(false)}><div className="bg-white rounded-2xl p-4 max-w-md w-full text-slate-800 space-y-3 shadow-2xl max-h-[85vh] overflow-y-auto" onClick={e => e.stopPropagation()}><div className="flex justify-between items-center border-b pb-2"><h3 className="font-black text-base text-emerald-900">💡 Radar de Economia • {ra}</h3><button onClick={() => setModalRadar(false)} className="bg-slate-100 text-slate-600 font-bold text-xs px-2.5 py-1 rounded-lg">✕</button></div><p className="text-xs text-slate-600 bg-amber-50 border border-amber-200 p-2.5 rounded-xl"><b>Dica de hoje:</b> Compare marcas similares e aproveite os menores preços detectados em <b>{ra}-DF</b>:</p><div className="space-y-2">{ofertasDestaque.slice(0, 5).map(p => { let mkTop = ""; let minP = Infinity; (RAS_DF[ra] || []).forEach(mk => { const t = p.precos[mk] || {}; p.marcas.forEach(m => { if (t[m] && t[m] < minP) { minP = t[m]; mkTop = mk; } }); }); return (<div key={p.id} className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border"><div className="min-w-0"><p className="font-bold text-xs text-slate-800 truncate">{iconeProduto(p.categoria, p.nome)} {p.nome}</p><p className="text-[11px] text-emerald-700 font-semibold truncate">🏪 {mkTop || ra} • <b>{fmt(p.menorPreco)}</b></p></div><button onClick={() => { addItem(p.id); mostrarAviso(`${p.nome} adicionado!`); }} className="bg-emerald-700 text-white font-bold text-[11px] px-2.5 py-1.5 rounded-lg shrink-0">+ Lista</button></div>); })}</div><button onClick={() => setModalRadar(false)} className="w-full bg-emerald-700 text-white font-bold py-2 rounded-xl text-xs">Fechar Radar</button></div></div>}
       {dicaIos && <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50" onClick={() => setDicaIos(false)}><div className="bg-white rounded-2xl p-5 max-w-sm text-slate-800 space-y-3 shadow-xl" onClick={e => e.stopPropagation()}><h3 className="font-extrabold text-base text-emerald-900">📲 Como instalar</h3><p className="text-sm">Toque nos 3 pontinhos (⋮) ou Compartilhar ⬆️ e escolha Adicionar à tela inicial.</p><button onClick={() => setDicaIos(false)} className="w-full bg-emerald-700 text-white font-bold py-2 rounded-xl text-sm">Entendi</button></div></div>}
       {aviso && <div className="max-w-3xl mx-auto px-4 mt-3"><div className="bg-emerald-100 border border-emerald-400 text-emerald-900 text-xs font-bold px-3.5 py-2.5 rounded-xl">{aviso}</div></div>}
       {modalColab && <div className="max-w-3xl mx-auto px-4 mt-3"><div className="bg-white p-4 rounded-2xl shadow-md border-2 border-amber-400 space-y-3"><div className="flex justify-between items-center"><span className="font-black text-xs text-emerald-900">📷 Scanner / Lançar Oferta</span><button onClick={() => { pararCamera(); setModalColab(false); }} className="text-xs bg-rose-100 text-rose-700 font-bold px-2.5 py-1 rounded-lg">✕ Fechar</button></div><div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5"><div className="p-3 bg-slate-50 rounded-xl border space-y-2"><h4 className="font-bold text-xs">1. Câmera (Código/QR)</h4>{!cameraAtiva ? <button onClick={iniciarCamera} className="bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg">Abrir Câmera</button> : <button onClick={pararCamera} className="bg-rose-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg">Parar Câmera</button>}<div id="leitor-camera" className="w-full max-w-xs mx-auto overflow-hidden rounded-lg"></div></div><div className="p-3 bg-slate-50 rounded-xl border space-y-2"><h4 className="font-bold text-xs">2. Foto de Encarte</h4><input type="file" accept="image/*" onChange={lerImagemEncarte} className="block w-full text-xs" /></div></div>{scanStatus && <p className="text-xs font-bold text-emerald-800 bg-emerald-50 px-3 py-2 rounded-lg">{scanStatus}</p>}</div></div>}
@@ -288,7 +289,7 @@ function App() {
                 <p className="text-[11px] text-slate-600 truncate">{economia > 0 ? `Economize até ${fmt(economia)} em ${ra}.` : `Aproveite as ofertas da estação em ${ra}.`}</p>
               </div>
             </div>
-            <button onClick={() => setAbaNav("lista")} className="bg-emerald-700 text-white font-bold text-xs px-3 py-1.5 rounded-full shrink-0">Saiba Mais ›</button>
+            <button onClick={() => setModalRadar(true)} className="bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs px-3 py-1.5 rounded-full shrink-0">Saiba Mais ›</button>
           </div>
         </div>
       )}
