@@ -1,27 +1,19 @@
 const { useState, useMemo, useEffect, useRef } = React;
-const EANS_REAIS = {
-  arroz: "7896006711117", feijao: "7896006744115", feijao_preto: "7896006744153",
-  oleo: "7896036090244", cafe: "7896089011357", acucar: "7891910000197",
-  macarrao: "7896005202517", molho: "7896102500417", leite: "7898215150015",
-  leite_zero: "7898215151784", leite_desnatado: "7898215150039", manteiga: "7891000053508",
-  frango: "7891515435417", refri: "7894900011517", sabao: "7891150047891",
-  detergente: "7896098900208", creme_dental: "7891024134108", sabonete: "7891150036710",
-  parmesao: "7891999000516", flocao: "7896005800027", pringles: "0038000138416",
-  queijo_mussarela: "7898215152118", pao_forma: "7896002300322", agua_sanitaria: "7896098900116"
-};
-const _cacheImg = JSON.parse(localStorage.getItem("rcbl_imgs_v2") || "{}");
+const _wikiCache = JSON.parse(localStorage.getItem("rcbl_wiki_imgs") || "{}");
 function FotoProduto({ prod, icone }) {
-  const [url, setUrl] = useState(_cacheImg[prod.id] || "");
+  const isLocal = !String(prod.id).startsWith("prod_");
+  const [url, setUrl] = useState(isLocal ? `./img/${prod.id}.jpg` : (_wikiCache[prod.id] || ""));
   useEffect(() => {
-    const ean = EANS_REAIS[prod.id];
-    if (!ean || _cacheImg[prod.id]) return;
-    const api = "https://" + ["world","openfoodfacts","org"].join(".") + "/api/v0/product/" + ean + ".json?fields=image_front_small_url,image_small_url";
+    if (isLocal || _wikiCache[prod.id]) return;
+    const q = encodeURIComponent(prod.nome.replace(/\d+(kg|g|ml|l|un)/gi, "").trim());
+    const api = "https://commons." + "wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=filetype:bitmap+" + q + "&gsrnamespace=6&gsrlimit=1&prop=imageinfo&iiprop=url&iiurlwidth=240&format=json&origin=*";
     fetch(api).then(r => r.json()).then(d => {
-      const img = d?.product?.image_front_small_url || d?.product?.image_small_url;
-      if (img) { _cacheImg[prod.id] = img; localStorage.setItem("rcbl_imgs_v2", JSON.stringify(_cacheImg)); setUrl(img); }
+      const pages = Object.values(d?.query?.pages || {});
+      const img = pages[0]?.imageinfo?.[0]?.thumburl;
+      if (img) { _wikiCache[prod.id] = img; localStorage.setItem("rcbl_wiki_imgs", JSON.stringify(_wikiCache)); setUrl(img); }
     }).catch(() => {});
   }, [prod.id]);
-  return url ? <img src={url} alt={prod.nome} onError={() => setUrl("")} className="h-14 w-14 object-contain mx-auto my-1 rounded-lg" loading="lazy" /> : <div className="text-3xl my-1">{icone}</div>;
+  return url ? <img src={url} alt={prod.nome} onError={() => setUrl("")} className="h-14 w-14 object-cover mx-auto my-1 rounded-xl shadow-sm" loading="lazy" /> : <div className="text-3xl my-1">{icone}</div>;
 }
 function App() {
   const [ra, setRa] = useState(() => localStorage.getItem("rcbl_ra") || "Ceilândia");
