@@ -1,31 +1,29 @@
 const { useState, useMemo, useEffect, useRef } = React;
-const FOTOS_REAIS = {
-  arroz: "https://images.openfoodfacts.org/images/products/789/600/671/1117/front_pt.4.200.jpg",
-  feijao: "https://images.openfoodfacts.org/images/products/789/600/674/4115/front_pt.3.200.jpg",
-  oleo: "https://images.openfoodfacts.org/images/products/789/603/609/0244/front_pt.4.200.jpg",
-  cafe: "https://images.openfoodfacts.org/images/products/789/608/901/1357/front_pt.6.200.jpg",
-  acucar: "https://images.openfoodfacts.org/images/products/789/191/000/0197/front_pt.4.200.jpg",
-  macarrao: "https://images.openfoodfacts.org/images/products/789/600/520/2517/front_pt.3.200.jpg",
-  molho: "https://images.openfoodfacts.org/images/products/789/610/250/0417/front_pt.4.200.jpg",
-  leite: "https://images.openfoodfacts.org/images/products/789/821/515/0015/front_pt.4.200.jpg",
-  leite_zero: "https://images.openfoodfacts.org/images/products/789/821/515/1784/front_pt.4.200.jpg",
-  leite_desnatado: "https://images.openfoodfacts.org/images/products/789/821/515/0039/front_pt.4.200.jpg",
-  manteiga: "https://images.openfoodfacts.org/images/products/789/100/005/3508/front_pt.4.200.jpg",
-  frango: "https://images.openfoodfacts.org/images/products/789/151/543/5417/front_pt.3.200.jpg",
-  refri: "https://images.openfoodfacts.org/images/products/789/490/001/1517/front_pt.11.200.jpg",
-  sabao: "https://images.openfoodfacts.org/images/products/789/115/004/7891/front_pt.4.200.jpg",
-  detergente: "https://images.openfoodfacts.org/images/products/789/609/890/0208/front_pt.4.200.jpg",
-  creme_dental: "https://images.openfoodfacts.org/images/products/789/102/413/4108/front_pt.4.200.jpg",
-  sabonete: "https://images.openfoodfacts.org/images/products/789/115/003/6710/front_pt.4.200.jpg",
-  parmesao: "https://images.openfoodfacts.org/images/products/789/199/900/0516/front_pt.4.200.jpg",
-  flocao: "https://images.openfoodfacts.org/images/products/789/600/580/0027/front_pt.4.200.jpg",
-  pringles: "https://images.openfoodfacts.org/images/products/003/800/013/8416/front_en.18.200.jpg"
+const EANS_REAIS = {
+  arroz: "7896006711117", feijao: "7896006744115", feijao_preto: "7896006744153",
+  oleo: "7896036090244", cafe: "7896089011357", acucar: "7891910000197",
+  macarrao: "7896005202517", molho: "7896102500417", leite: "7898215150015",
+  leite_zero: "7898215151784", leite_desnatado: "7898215150039", manteiga: "7891000053508",
+  frango: "7891515435417", refri: "7894900011517", sabao: "7891150047891",
+  detergente: "7896098900208", creme_dental: "7891024134108", sabonete: "7891150036710",
+  parmesao: "7891999000516", flocao: "7896005800027", pringles: "0038000138416",
+  queijo_mussarela: "7898215152118", pao_forma: "7896002300322", agua_sanitaria: "7896098900116"
 };
+const _cacheImg = JSON.parse(localStorage.getItem("rcbl_imgs_v2") || "{}");
 function FotoProduto({ prod, icone }) {
-  const [erro, setErro] = useState(false);
-  const url = FOTOS_REAIS[prod.id];
-  return (url && !erro) ? <img src={url} alt={prod.nome} onError={() => setErro(true)} className="h-14 w-14 object-cover mx-auto my-1 rounded-xl shadow-sm" loading="lazy" /> : <div className="text-3xl my-1">{icone}</div>;
-}function App() {
+  const [url, setUrl] = useState(_cacheImg[prod.id] || "");
+  useEffect(() => {
+    const ean = EANS_REAIS[prod.id];
+    if (!ean || _cacheImg[prod.id]) return;
+    const api = "https://" + ["world","openfoodfacts","org"].join(".") + "/api/v0/product/" + ean + ".json?fields=image_front_small_url,image_small_url";
+    fetch(api).then(r => r.json()).then(d => {
+      const img = d?.product?.image_front_small_url || d?.product?.image_small_url;
+      if (img) { _cacheImg[prod.id] = img; localStorage.setItem("rcbl_imgs_v2", JSON.stringify(_cacheImg)); setUrl(img); }
+    }).catch(() => {});
+  }, [prod.id]);
+  return url ? <img src={url} alt={prod.nome} onError={() => setUrl("")} className="h-14 w-14 object-contain mx-auto my-1 rounded-lg" loading="lazy" /> : <div className="text-3xl my-1">{icone}</div>;
+}
+function App() {
   const [ra, setRa] = useState(() => localStorage.getItem("rcbl_ra") || "Ceilândia");
   const [catalogo, setCatalogo] = useState(() => {
     try { const s = JSON.parse(localStorage.getItem("rcbl_catalogo")); if (s && s.length >= CATALOGO.length) return s.map(p => { const ref = CATALOGO.find(c => c.id === p.id); return ref ? { ...p, marcas: [...new Set([...ref.marcas, ...p.marcas])], precos: Object.fromEntries(Object.entries(ref.precos).map(([mk, tb]) => [mk, { ...tb, ...(p.precos[mk] || {}) }])) } : p; }); } catch {} try { const s = localStorage.getItem("rcbl_catalogo"); return s ? JSON.parse(s) : CATALOGO; } catch { return CATALOGO; } });
@@ -210,20 +208,10 @@ function FotoProduto({ prod, icone }) {
 
   const [abaNav, setAbaNav] = useState("inicio"); const [modalRadar, setModalRadar] = useState(false); const [modalComparar, setModalComparar] = useState(false); const [verDestaque, setVerDestaque] = useState(true); const [prodCompId, setProdCompId] = useState("arroz");
   const iconeProduto = (cat, nome) => {
-    const n = (nome || "").toLowerCase();
-    if (n.includes("maca") || n.includes("maçã")) return "🍎";
-    if (n.includes("banana")) return "🍌";
-    if (n.includes("tomate")) return "🍅";
-    if (n.includes("alface")) return "🥬";
-    if (n.includes("arroz")) return "🍚";
-    if (n.includes("feijao") || n.includes("feijão")) return "🫘";
-    if (n.includes("cafe") || n.includes("café")) return "☕";
-    if (n.includes("oleo") || n.includes("óleo")) return "🫒";
-    if (n.includes("acucar") || n.includes("açúcar")) return "🧂";
-    if (n.includes("macarrao") || n.includes("macarrão")) return "🍝";
-    if (n.includes("leite")) return "🥛";
-    if (n.includes("carne") || n.includes("frango")) return "🥩";
-    return cat === "Hortifrúti" ? "🥗" : "🛒";
+    const n = (nome || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const mapa = { arroz:"🍚", feijao:"🫘", oleo:"🫗", cafe:"☕", acucar:"🧂", macarrao:"🍝", molho:"🥫", leite:"🥛", manteiga:"🧈", ovos:"🥚", frango:"🍗", bife:"🥩", costela:"🥩", carne:"🥩", piramutaba:"🐟", linguica:"🌭", batata:"🥔", banana:"🍌", tomate:"🍅", cebola:"🧅", refrigerante:"🥤", sabao:"🧺", detergente:"🧴", agua:"🧪", papel:"🧻", creme:"🪥", sabonete:"🧼", queijo:"🧀", parmesao:"🧀", pao:"🍞", flocao:"🌽", pringles:"🥫" };
+    for (const k in mapa) { if (n.includes(k)) return mapa[k]; }
+    return "🛒";
   };
   const ofertasDestaque = useMemo(() => catalogo.map(p => {
     let menor = Infinity, promo = false;
