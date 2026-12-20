@@ -2,7 +2,7 @@ const { useState, useMemo, useEffect, useRef } = React;
 function App() {
   const [ra, setRa] = useState(() => localStorage.getItem("rcbl_ra") || "Ceilândia");
   const [catalogo, setCatalogo] = useState(() => {
-    try { const s = JSON.parse(localStorage.getItem("rcbl_catalogo")); if (s) return s.map(p => { const ref = CATALOGO.find(c => c.id === p.id); return ref ? { ...p, marcas: [...new Set([...ref.marcas, ...p.marcas])], precos: Object.fromEntries(Object.entries(ref.precos).map(([mk, tb]) => [mk, { ...tb, ...(p.precos[mk] || {}) }])) } : p; }); } catch {} try { const s = localStorage.getItem("rcbl_catalogo"); return s ? JSON.parse(s) : CATALOGO; } catch { return CATALOGO; } });
+    try { const s = JSON.parse(localStorage.getItem("rcbl_catalogo")); if (s && s.length >= CATALOGO.length) return s.map(p => { const ref = CATALOGO.find(c => c.id === p.id); return ref ? { ...p, marcas: [...new Set([...ref.marcas, ...p.marcas])], precos: Object.fromEntries(Object.entries(ref.precos).map(([mk, tb]) => [mk, { ...tb, ...(p.precos[mk] || {}) }])) } : p; }); } catch {} try { const s = localStorage.getItem("rcbl_catalogo"); return s ? JSON.parse(s) : CATALOGO; } catch { return CATALOGO; } });
   const [busca, setBusca] = useState("");
   const [catAtiva, setCatAtiva] = useState("Todas"); const [verTodosProds, setVerTodosProds] = useState(false); const resumoRef = useRef(null);
   const [aberto, setAberto] = useState(null);
