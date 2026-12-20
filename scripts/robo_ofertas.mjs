@@ -1,4 +1,4 @@
-﻿const SB_URL = "https://" + ["lufblcayskixprsynmpz", "supabase", "co"].join(".");
+const SB_URL = "https://" + ["lufblcayskixprsynmpz", "supabase", "co"].join(".");
 const SB_KEY = "sb_publishable_qrtivdhbU5mk-kCsAtJ1kA_ri6qxHY3";
 const GEMINI_KEY = process.env.GEMINI_API_KEY;
 
@@ -158,7 +158,8 @@ async function lerTexto(url, mercado) {
 async function main() {
   if (!GEMINI_KEY) { console.error("GEMINI_API_KEY ausente."); process.exit(1); }
   for (const fonte of FONTES_DF) {
-    console.log("Verificando encartes de:", fonte.mercado);`n    if (fonte.tipo === "texto_html") { const it = await lerTexto(fonte.url, fonte.mercado); if (it.length) await salvarNoSupabase(it, fonte.mercado); continue; }
+    console.log("Verificando encartes de:", fonte.mercado);
+    if (fonte.tipo === "texto_html") { const it = await lerTexto(fonte.url, fonte.mercado); if (it.length) await salvarNoSupabase(it, fonte.mercado); continue; }
     const imagens = await extrairImagensDaPagina(fonte);
     console.log(`Imagens encontradas (${fonte.mercado}):`, imagens.length);
     for (const img of imagens) {
