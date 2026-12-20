@@ -125,60 +125,87 @@ function App() {
   };
     const normTxt = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
-  const comprimirFoto = (file) => new Promise((resolve) => {
-    const img = new Image();
-    img.onload = () => {
-      const max = 1050;
-      const escala = Math.min(1, max / Math.max(img.width, img.height));
-      const cv = document.createElement("canvas");
-      cv.width = Math.round(img.width * escala);
-      cv.height = Math.round(img.height * escala);
-      cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
-      cv.toBlob((blob) => resolve(blob || file), "image/jpeg", 0.85);
-    };
-    img.onerror = () => resolve(file);
-    img.src = URL.createObjectURL(file);
+  const blobParaBase64 = (blob) => new Promise((resolve) => {
+    const r = new FileReader();
+    r.onloadend = () => resolve((r.result || "").split(",")[1] || "");
+    r.readAsDataURL(blob);
   });
+
+  const lerFotoComGemini = async (blob, mercado) => {
+    const b64 = await blobParaBase64(blob);
+    const hoje = new Date().toISOString().split("T")[0];
+    const padraoVal = new Date(Date.now() + 3 * 86400000).toISOString().split("T")[0];
+    const prompt = `Analise este encarte de supermercado (${mercado}, Ceilândia-DF). Hoje é ${hoje}. Extraia TODOS os produtos com preço visível (em promoção ou preço normal). Se o item corresponder a algum do catálogo de referência ${JSON.stringify(CATALOGO.map(c => ({id: c.id, nome: c.nome})))}, use o mesmo "id"; caso contrário, crie um id curto "enc_nome". Retorne APENAS JSON: [{"id":"id","nome":"Produto e peso","marca":"Marca","preco":12.99,"valido_ate":"${padraoVal}","catalogo":true}]`;
+    const hostG = ["generativelanguage", "googleapis", "com"].join(".");
+    const urlG = `https://${hostG}/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(geminiKeyLocal)}`;
+    const resp = await fetch(urlG, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        generationConfig: { responseMimeType: "application/json", temperature: 0.1 },
+        contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: "image/jpeg", data: b64 } }] }]
+      })
+    });
+    if (!resp.ok) throw new Error("HTTP " + resp.status);
+    const data = await resp.json();
+    const arr = JSON.parse(data?.candidates?.[0]?.content?.parts?.[0]?.text || "[]");
+    return Array.isArray(arr) ? arr : [];
+  };
 
   const lerImagemEncarte = async (e) => {
     const files = Array.from(e.target.files || []); if (!files.length) return;
     setItensEncarte([]);
     const achados = [];
     let repetidos = 0;
+    const modoIA = !!geminiKeyLocal;
     const ignorar = ["total", "subtotal", "troco", "dinheiro", "cartao", "credito", "debito", "pix", "desconto", "tributos", "oferta", "valido", "ate"];
     for (let idx = 0; idx < files.length; idx++) {
-      setScanStatus(`Lendo foto ${idx + 1} de ${files.length} • ${achados.length} item(ns) até agora...`);
+      setScanStatus(`${modoIA ? "🤖 IA lendo" : "Lendo"} foto ${idx + 1} de ${files.length} • ${achados.length} item(ns)...`);
       try {
         const fotoLeve = await comprimirFoto(files[idx]);
-        const { data: { text } } = await Tesseract.recognize(fotoLeve, "por");
-        setTextoExtraido(prev => prev + "\n" + text);
-        text.split("\n").map(l => l.trim()).filter(Boolean).forEach(linha => {
-          const lNorm = normTxt(linha);
-          if (ignorar.some(p => lNorm.includes(p))) return;
-          const m = linha.match(/(\d{1,3}[,\.]\d{2})/);
-          if (m) {
-            const valor = parseFloat(m[1].replace(",", "."));
-            if (valor <= 0.5 || valor >= 500) return;
-            const pm = catalogo.find(p => lNorm.includes(normTxt(p.nome.split(" ")[0])));
-            let marcaDetectada = pm ? pm.marcas[0] : "Diversos";
-            if (pm) {
-              const mAchada = pm.marcas.find(mc => lNorm.includes(normTxt(mc)));
-              if (mAchada) marcaDetectada = mAchada;
-            }
-            const nomeLimpo = pm ? pm.nome : linha.replace(/(\d{1,3}[,\.]\d{2}).*/, "").replace(/[^a-zA-ZÀ-ÿ0-9\s]/g, "").trim().slice(0, 40);
-            if (!nomeLimpo || nomeLimpo.length < 3) return;
-            const prodIdFinal = pm ? pm.id : "enc_" + normTxt(nomeLimpo).replace(/\s+/g, "_").slice(0, 24);
-            const existente = achados.findIndex(x => x.prodId === prodIdFinal && x.marca === marcaDetectada);
-            const novoObj = { texto: linha, valor, prodId: prodIdFinal, prodNome: nomeLimpo, marca: marcaDetectada, reconhecido: !!pm };
+        if (modoIA) {
+          const itensIA = await lerFotoComGemini(fotoLeve, formPreco.mercado);
+          itensIA.forEach(it => {
+            const valor = Number(it.preco);
+            if (!it.nome || !valor || valor <= 0.1 || valor >= 1500) return;
+            const pm = catalogo.find(p => p.id === it.id || normTxt(p.nome) === normTxt(it.nome));
+            const prodIdFinal = pm ? pm.id : (it.id || "enc_" + normTxt(it.nome).replace(/[^a-z0-9]+/g, "_").slice(0, 24));
+            const marcaFinal = (it.marca || (pm ? pm.marcas[0] : "Diversos")).trim();
+            const existente = achados.findIndex(x => x.prodId === prodIdFinal && normTxt(x.marca) === normTxt(marcaFinal));
+            const novoObj = { texto: `${it.nome} - ${valor}`, valor, prodId: prodIdFinal, prodNome: pm ? pm.nome : it.nome.trim(), marca: marcaFinal, reconhecido: !!pm };
             if (existente >= 0) { repetidos++; achados[existente] = novoObj; } else { achados.push(novoObj); }
-          }
-        });
+          });
+        } else {
+          const { data: { text } } = await Tesseract.recognize(fotoLeve, "por");
+          setTextoExtraido(prev => prev + "\n" + text);
+          text.split("\n").map(l => l.trim()).filter(Boolean).forEach(linha => {
+            const lNorm = normTxt(linha);
+            if (ignorar.some(p => lNorm.includes(p))) return;
+            const m = linha.match(/(\d{1,3}[,\.]\d{2})/);
+            if (m) {
+              const valor = parseFloat(m[1].replace(",", "."));
+              if (valor <= 0.5 || valor >= 500) return;
+              const pm = catalogo.find(p => lNorm.includes(normTxt(p.nome.split(" ")[0])));
+              let marcaDetectada = pm ? pm.marcas[0] : "Diversos";
+              if (pm) {
+                const mAchada = pm.marcas.find(mc => lNorm.includes(normTxt(mc)));
+                if (mAchada) marcaDetectada = mAchada;
+              }
+              const nomeLimpo = pm ? pm.nome : linha.replace(/(\d{1,3}[,\.]\d{2}).*/, "").replace(/[^a-zA-ZÀ-ÿ0-9\s]/g, "").trim().slice(0, 40);
+              if (!nomeLimpo || nomeLimpo.length < 3) return;
+              const prodIdFinal = pm ? pm.id : "enc_" + normTxt(nomeLimpo).replace(/\s+/g, "_").slice(0, 24);
+              const existente = achados.findIndex(x => x.prodId === prodIdFinal && x.marca === marcaDetectada);
+              const novoObj = { texto: linha, valor, prodId: prodIdFinal, prodNome: nomeLimpo, marca: marcaDetectada, reconhecido: !!pm };
+              if (existente >= 0) { repetidos++; achados[existente] = novoObj; } else { achados.push(novoObj); }
+            }
+          });
+        }
         setItensEncarte([...achados]);
       } catch (err) {
         console.warn("Falha na foto " + (idx + 1), err);
       }
     }
-    setScanStatus(achados.length ? `✅ ${achados.length} item(ns) único(s) lido(s) em ${files.length} foto(s) (${repetidos} repetido(s) atualizado(s))!` : "Nenhum preço legível encontrado nas fotos.");
+    setScanStatus(achados.length ? `✅ ${achados.length} item(ns) único(s) lido(s) em ${files.length} foto(s) (${repetidos} repetido(s) atualizado(s))!` : (modoIA ? "Nenhum preço encontrado pela IA (verifique sua chave Gemini)." : "Nenhum preço legível encontrado. Dica: cadastre sua Chave IA em Minha Conta!"));
   };
   const aplicarItemEncarte = (item) => {
     const prod = catalogo.find(p => p.id === item.prodId); if (!prod) return;
@@ -244,6 +271,8 @@ function App() {
   const [modalHistEncarte, setModalHistEncarte] = useState(false);
   const [buscaHist, setBuscaHist] = useState("");
   const [alertaMelhorOferta, setAlertaMelhorOferta] = useState(null);
+  const [geminiKeyLocal, setGeminiKeyLocal] = useState(() => localStorage.getItem("rcbl_gemini_key") || "");
+  const salvarGeminiKeyLocal = (k) => { const limpo = (k || "").trim(); setGeminiKeyLocal(limpo); if (limpo) localStorage.setItem("rcbl_gemini_key", limpo); else localStorage.removeItem("rcbl_gemini_key"); mostrarAviso(limpo ? "🔑 Chave IA salva no seu celular!" : "Chave IA removida."); };
   const iconeProduto = (cat, nome) => {
     const n = (nome || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
     const mapa = { arroz:"🍚", feijao:"🫘", oleo:"🫗", cafe:"☕", acucar:"🧂", macarrao:"🍝", molho:"🥫", leite:"🥛", manteiga:"🧈", ovos:"🥚", frango:"🍗", bife:"🥩", costela:"🥩", carne:"🥩", piramutaba:"🐟", linguica:"🌭", batata:"🥔", banana:"🍌", tomate:"🍅", cebola:"🧅", refrigerante:"🥤", sabao:"🧺", detergente:"🧴", agua:"🧪", papel:"🧻", creme:"🪥", sabonete:"🧼", queijo:"🧀", parmesao:"🧀", pao:"🍞", flocao:"🌽", pringles:"🥫" };
@@ -522,6 +551,10 @@ function App() {
             <button onClick={abrirScanner} className="w-full bg-amber-400 text-emerald-950 font-extrabold text-xs py-3 px-4 rounded-xl flex justify-between"><span>📷 Escanear Encarte ou Código</span><span>›</span></button>
             <button onClick={() => { setAbaColab("preco"); setModalColab(true); }} className="w-full bg-emerald-700 text-white font-extrabold text-xs py-3 px-4 rounded-xl flex justify-between"><span>💲 Informar Preço Manual</span><span>›</span></button>
             <button onClick={() => setModalHistEncarte(true)} className="w-full bg-amber-100 text-amber-950 border border-amber-300 font-extrabold text-xs py-3 px-4 rounded-xl flex justify-between"><span>📋 Itens Lidos dos Encartes ({historicoEncartes.length})</span><span>›</span></button>
+            <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5">
+              <div className="flex justify-between items-center"><span className="font-extrabold text-xs text-slate-700">🔑 Chave IA Gemini (Leitor de Encartes)</span><span className="text-[10px] font-bold">{geminiKeyLocal ? "🟢 IA Visão Ativa" : "⚪ OCR Básico"}</span></div>
+              <input type="password" placeholder="Cole sua chave Gemini aqui (salva só no celular)" value={geminiKeyLocal} onChange={e => salvarGeminiKeyLocal(e.target.value)} className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white" />
+            </div>
             {!jaInstalado && <button onClick={instalarApp} className="w-full bg-slate-800 text-white font-extrabold text-xs py-3 px-4 rounded-xl flex justify-between"><span>📲 Instalar Aplicativo</span><span>›</span></button>}
             <button onClick={resetarDados} className="w-full bg-slate-100 text-slate-700 font-bold text-xs py-3 px-4 rounded-xl flex justify-between"><span>🔄 Restaurar Catálogo Padrão</span><span>›</span></button>
           </div>
