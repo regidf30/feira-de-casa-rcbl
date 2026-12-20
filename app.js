@@ -1,4 +1,18 @@
 const { useState, useMemo, useEffect, useRef } = React;
+const _fotoCache = JSON.parse(localStorage.getItem("rcbl_fotos") || "{}");
+function FotoProduto({ prod, icone }) {
+  const [url, setUrl] = useState(_fotoCache[prod.id] || "");
+  useEffect(() => {
+    if (_fotoCache[prod.id]) return;
+    const termo = encodeURIComponent((prod.nome.replace(/\d+(kg|g|ml|l|un)/gi, "") + " " + (prod.marcas?.[0] || "")).trim());
+    const api = "https://" + ["world","openfoodfacts","org"].join(".") + "/cgi/search.pl?search_terms=" + termo + "&search_simple=1&action=process&json=1&page_size=1";
+    fetch(api).then(r => r.json()).then(d => {
+      const img = d?.products?.[0]?.image_front_small_url || d?.products?.[0]?.image_small_url;
+      if (img) { _fotoCache[prod.id] = img; localStorage.setItem("rcbl_fotos", JSON.stringify(_fotoCache)); setUrl(img); }
+    }).catch(() => {});
+  }, [prod.id]);
+  return url ? <img src={url} alt={prod.nome} className="h-14 w-14 object-contain mx-auto my-1 rounded-lg" loading="lazy" /> : <div className="text-3xl my-1">{icone}</div>;
+}
 function App() {
   const [ra, setRa] = useState(() => localStorage.getItem("rcbl_ra") || "Ceilândia");
   const [catalogo, setCatalogo] = useState(() => {
@@ -215,14 +229,14 @@ function App() {
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-11 h-11 rounded-2xl bg-emerald-600/80 border border-emerald-400/40 flex items-center justify-center text-2xl shrink-0">🛒</div>
               <div className="min-w-0">
-                <h1 className="text-[15px] sm:text-xl font-black leading-tight whitespace-nowrap">Feira de Casa <span className="text-amber-300">RCBL</span></h1>
+                <h1 className="text-[13px] min-[380px]:text-[15px] sm:text-xl font-black leading-tight whitespace-nowrap">Feira de Casa <span className="text-amber-300">RCBL</span></h1>
                 <p className="text-[11px] sm:text-xs text-emerald-100 italic truncate">Economize nas compras da sua família.</p>
               </div>
             </div>
             <div className="flex flex-col items-end gap-1.5 shrink-0">
               <div className="bg-emerald-900/70 border border-emerald-500/40 px-2.5 py-1.5 rounded-full flex items-center gap-1 text-xs font-bold">
                 <span className="text-amber-300">📍</span>
-                <select value={ra} onChange={e => { setRa(e.target.value); setFormPreco(f => ({ ...f, mercado: RAS_DF[e.target.value][0] })); }} className="bg-transparent text-white font-bold text-xs outline-none cursor-pointer max-w-[115px] truncate">
+                <select value={ra} onChange={e => { setRa(e.target.value); setFormPreco(f => ({ ...f, mercado: RAS_DF[e.target.value][0] })); }} className="bg-transparent text-white font-bold text-xs outline-none cursor-pointer max-w-[92px] min-[380px]:max-w-[115px] truncate">
                   {Object.keys(RAS_DF).map(r => <option key={r} value={r} className="text-slate-900">{r}-DF</option>)}
                 </select>
               </div>
@@ -272,7 +286,7 @@ function App() {
               {ofertasDestaque.slice(0, 4).map(prod => (
                 <div key={prod.id} className="bg-white p-2.5 rounded-xl border border-slate-200/70 shadow-sm flex flex-col justify-between text-center">
                   <div>
-                    <div className="text-3xl my-1">{iconeProduto(prod.categoria, prod.nome)}</div>
+                    <FotoProduto prod={prod} icone={iconeProduto(prod.categoria, prod.nome)} />
                     {prod.isReal && <span className="inline-block bg-emerald-100 text-emerald-800 text-[9px] font-black px-1.5 py-0.5 rounded-full mb-0.5">🟢 REAL</span>}<p className="font-bold text-xs text-slate-800 line-clamp-1">{prod.nome}</p>
                     <p className="font-black text-sm text-emerald-800 mt-0.5">{fmt(prod.menorPreco)}</p>
                   </div>
@@ -337,7 +351,7 @@ function App() {
           </div>
           <div className="bg-white p-4 rounded-2xl shadow-sm border space-y-2.5">
             <h3 className="font-black text-base text-slate-800">🏷️ Ofertas em {ra}</h3>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">{ofertasDestaque.map(prod => (<div key={prod.id} className="bg-slate-50 border rounded-xl p-2.5 text-center"><div className="text-2xl my-1">{iconeProduto(prod.categoria, prod.nome)}</div><p className="font-bold text-xs line-clamp-1">{prod.nome}</p><p className="font-black text-sm text-emerald-700 mt-0.5">{fmt(prod.menorPreco)}</p><button onClick={() => { addItem(prod.id); mostrarAviso(`${prod.nome} adicionado!`); }} className="mt-1.5 w-full bg-emerald-700 text-white font-bold text-[11px] py-1 rounded-lg">+ Lista</button></div>))}</div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">{ofertasDestaque.map(prod => (<div key={prod.id} className="bg-slate-50 border rounded-xl p-2.5 text-center"><FotoProduto prod={prod} icone={iconeProduto(prod.categoria, prod.nome)} /><p className="font-bold text-xs line-clamp-1">{prod.nome}</p><p className="font-black text-sm text-emerald-700 mt-0.5">{fmt(prod.menorPreco)}</p><button onClick={() => { addItem(prod.id); mostrarAviso(`${prod.nome} adicionado!`); }} className="mt-1.5 w-full bg-emerald-700 text-white font-bold text-[11px] py-1 rounded-lg">+ Lista</button></div>))}</div>
           </div>
         </div>
       )}
