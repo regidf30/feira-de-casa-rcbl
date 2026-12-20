@@ -1,19 +1,46 @@
 const { useState, useMemo, useEffect, useRef } = React;
-const _fotoCache = JSON.parse(localStorage.getItem("rcbl_fotos") || "{}");
+const FOTOS_REAIS = {
+  arroz: "https://unsplash.com",
+  feijao: "https://unsplash.com",
+  feijao_preto: "https://unsplash.com",
+  oleo: "https://unsplash.com",
+  cafe: "https://unsplash.com",
+  acucar: "https://unsplash.com",
+  macarrao: "https://unsplash.com",
+  molho: "https://unsplash.com",
+  leite: "https://unsplash.com",
+  leite_zero: "https://unsplash.com",
+  leite_desnatado: "https://unsplash.com",
+  manteiga: "https://unsplash.com",
+  ovos: "https://unsplash.com",
+  frango: "https://unsplash.com",
+  bife_bovino: "https://unsplash.com",
+  costela_bovina: "https://unsplash.com",
+  carne_moida: "https://unsplash.com",
+  piramutaba: "https://unsplash.com",
+  linguica: "https://unsplash.com",
+  batata: "https://unsplash.com",
+  banana: "https://unsplash.com",
+  tomate: "https://unsplash.com",
+  cebola: "https://unsplash.com",
+  refri: "https://unsplash.com",
+  sabao: "https://unsplash.com",
+  detergente: "https://unsplash.com",
+  agua_sanitaria: "https://unsplash.com",
+  papel: "https://unsplash.com",
+  creme_dental: "https://unsplash.com",
+  sabonete: "https://unsplash.com",
+  queijo_mussarela: "https://unsplash.com",
+  parmesao: "https://unsplash.com",
+  pao_forma: "https://unsplash.com",
+  flocao: "https://unsplash.com",
+  pringles: "https://unsplash.com"
+};
 function FotoProduto({ prod, icone }) {
-  const [url, setUrl] = useState(_fotoCache[prod.id] || "");
-  useEffect(() => {
-    if (_fotoCache[prod.id]) return;
-    const termo = encodeURIComponent((prod.nome.replace(/\d+(kg|g|ml|l|un)/gi, "") + " " + (prod.marcas?.[0] || "")).trim());
-    const api = "https://" + ["world","openfoodfacts","org"].join(".") + "/cgi/search.pl?search_terms=" + termo + "&search_simple=1&action=process&json=1&page_size=1";
-    fetch(api).then(r => r.json()).then(d => {
-      const img = d?.products?.[0]?.image_front_small_url || d?.products?.[0]?.image_small_url;
-      if (img) { _fotoCache[prod.id] = img; localStorage.setItem("rcbl_fotos", JSON.stringify(_fotoCache)); setUrl(img); }
-    }).catch(() => {});
-  }, [prod.id]);
-  return url ? <img src={url} alt={prod.nome} className="h-14 w-14 object-contain mx-auto my-1 rounded-lg" loading="lazy" /> : <div className="text-3xl my-1">{icone}</div>;
-}
-function App() {
+  const [erro, setErro] = useState(false);
+  const url = FOTOS_REAIS[prod.id];
+  return (url && !erro) ? <img src={url} alt={prod.nome} onError={() => setErro(true)} className="h-14 w-14 object-cover mx-auto my-1 rounded-xl shadow-sm" loading="lazy" /> : <div className="text-3xl my-1">{icone}</div>;
+}function App() {
   const [ra, setRa] = useState(() => localStorage.getItem("rcbl_ra") || "Ceilândia");
   const [catalogo, setCatalogo] = useState(() => {
     try { const s = JSON.parse(localStorage.getItem("rcbl_catalogo")); if (s && s.length >= CATALOGO.length) return s.map(p => { const ref = CATALOGO.find(c => c.id === p.id); return ref ? { ...p, marcas: [...new Set([...ref.marcas, ...p.marcas])], precos: Object.fromEntries(Object.entries(ref.precos).map(([mk, tb]) => [mk, { ...tb, ...(p.precos[mk] || {}) }])) } : p; }); } catch {} try { const s = localStorage.getItem("rcbl_catalogo"); return s ? JSON.parse(s) : CATALOGO; } catch { return CATALOGO; } });
