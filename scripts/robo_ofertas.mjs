@@ -39,11 +39,11 @@ const CATALOGO_REF = [
 ];
 const FONTES_DF = [
   { mercado: "Atacadão Dia a Dia", tipo: "wp", url: "https://diaadiaatacadista.com.br" },
-  { mercado: "Super Veneza", tipo: "texto_html", url: "https://appsuperveneza.com" },
-  { mercado: "Fort Atacadista", tipo: "html", url: "https://fortatacadista.com.br" },
-  { mercado: "Assaí Atacadista", tipo: "html", url: "https://assai.com.br" },
-  { mercado: "Tatico", tipo: "wp", url: "https://taticobaratotododia.com.br" },
-  { mercado: "Atacadão", tipo: "html", url: "https://brcatalogos.com.br" }
+  { mercado: "Super Veneza", tipo: "texto_html", url: "https://ceilandia.appsuperveneza.com/promocoes" },
+  { mercado: "Fort Atacadista", tipo: "html", url: "https://www.fortatacadista.com.br/encartes/df/brasilia/ceilandia-75" },
+  { mercado: "Assaí Atacadista", tipo: "html", url: "https://www.assai.com.br/ofertas/distrito-federal/assai-ceilandia" },
+  { mercado: "Tatico", tipo: "wp", url: "https://taticobaratotododia.com.br/bsb" },
+  { mercado: "Atacadão", tipo: "html", url: "https://brcatalogos.com.br/atacadao/loja-df-brasilia-ceilandia" }
 ];
 
 async function fetchTimeout(u, opts = {}, ms = 15000) {
