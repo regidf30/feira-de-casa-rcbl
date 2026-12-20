@@ -260,6 +260,11 @@ _addCat('pao_forma', 'Mercearia', 'Pão de Forma 500g', ['Pullman', 'Wickbold', 
 _addCat('tomate', 'Hortifrúti', 'Tomate 1kg', ['Hortifrúti DF', 'Selecionado'], 6.99, 'Hortifrúti DF');
 _addCat('cebola', 'Hortifrúti', 'Cebola 1kg', ['Hortifrúti DF', 'Selecionada'], 4.79, 'Hortifrúti DF');
 _addCat('feijao_preto', 'Mercearia', 'Feijão Preto 1kg', ['Camil', 'Kicaldo', 'Tio João', 'Cristal'], 7.29, 'Kicaldo');
+_addCat('flocao', 'Mercearia', 'Flocão de Milho 400g', ['Dia a Dia', 'Maratá', 'Sinhá'], 2.49, 'Dia a Dia');
+_addCat('pringles', 'Mercearia', 'Batata Pringles 109g', ['Pringles'], 13.90, 'Pringles');
+_addCat('parmesao', 'Laticínios', 'Queijo Parmesão Ralado 50g', ['Vigor', 'Presidente', 'Itambé'], 7.49, 'Vigor');
+_addCat('piramutaba', 'Carnes', 'Posta de Piramutaba 1kg', ['Congelada'], 22.90, 'Congelada');
+_addCat('linguica', 'Carnes', 'Linguiça Mista 700g', ['Perdigão', 'Sadia', 'Seara'], 17.90, 'Perdigão');
 _addCat('sabonete', 'Higiene', 'Sabonete 90g', ['Dove', 'Lux', 'Protex', 'Nivea'], 2.89, 'Protex');
 
 const RAS_DF = {
