@@ -54,7 +54,7 @@ async function extrairMidiasDaPagina(fonte) {
   let midias = [];
   const base = fonte.url.replace(/\/$/, "");
   if (fonte.tipo === "wp") {
-    for (const rota of ["/wp-json/wp/v2/media?per_page=30", "/wp-json/wp/v2/media?search=Brasilia&per_page=10", "/wp-json/wp/v2/pages?per_page=20"]) {
+    for (const rota of ["/wp-json/wp/v2/media?per_page=30", "/wp-json/wp/v2/media?search=Brasilia&per_page=15", "/wp-json/wp/v2/media?search=DF&per_page=15", "/wp-json/wp/v2/pages?per_page=20"]) {
       try {
         const rApi = await fetchTimeout(base + rota);
         if (rApi.ok) {
@@ -83,7 +83,7 @@ async function extrairMidiasDaPagina(fonte) {
 async function analisarMidiaComGemini(midiaUrl, mercado) {
   let buf, mimeType;
   try {
-    const res = await fetchTimeout(midiaUrl, {}, 25000);
+    const urlLimpa = midiaUrl.includes("/smart/https://") ? "https://" + midiaUrl.split("/smart/https://")[1] : midiaUrl; const res = await fetchTimeout(urlLimpa, {}, 25000);
     if (!res.ok) return [];
     buf = Buffer.from(await res.arrayBuffer());
     if (buf.length < 15000 || buf.length > 8 * 1024 * 1024) return [];
