@@ -182,7 +182,7 @@ function App() {
   const enviarWhatsApp = (misto = false) => { if (!melhor) return; let txt = `*Feira de Casa RCBL - ${ra}*\n\n`; if (misto) { txt += `*Compra Mista - Total: ${fmt(compraMista.total)}*\n\n`; compraMista.itens.forEach(it => { txt += `- ${it.qtd}x ${it.nome} (${it.marcaUsada}) -> *${it.mercado}*: ${fmt(it.sub)}\n`; }); } else { txt += `*${melhor.mercado} - Total: ${fmt(melhor.total)}*\n\n`; melhor.itens.forEach(it => { txt += `- ${it.qtd}x ${it.nome} (${it.marcaUsada}): ${fmt(it.sub)}\n`; }); } navigator.clipboard.writeText(txt); mostrarAviso("Lista copiada!"); };
   const prodSelecionado = catalogo.find(p => p.id === formPreco.prodId) || catalogo[0];
 
-  const [abaNav, setAbaNav] = useState("inicio"); const [modalRadar, setModalRadar] = useState(false); const [modalComparar, setModalComparar] = useState(false); const [prodCompId, setProdCompId] = useState("arroz");
+  const [abaNav, setAbaNav] = useState("inicio"); const [modalRadar, setModalRadar] = useState(false); const [modalComparar, setModalComparar] = useState(false); const [verDestaque, setVerDestaque] = useState(true); const [prodCompId, setProdCompId] = useState("arroz");
   const iconeProduto = (cat, nome) => {
     const n = (nome || "").toLowerCase();
     if (n.includes("maca") || n.includes("maçã")) return "🍎";
@@ -265,10 +265,10 @@ function App() {
           </div>
           <div className="bg-emerald-50/90 border border-emerald-200/80 p-3.5 rounded-2xl space-y-2.5">
             <div className="flex items-center justify-between">
-              <h3 className="font-extrabold text-sm text-emerald-950 flex items-center gap-1.5"><span>⭐</span> Ofertas em Destaque</h3>
+              <button onClick={() => setVerDestaque(!verDestaque)} className="font-extrabold text-sm text-emerald-950 flex items-center gap-1.5"><span>⭐</span> Ofertas em Destaque <span className="text-[11px] text-emerald-700 font-bold">({verDestaque ? "Ocultar ▲" : "Mostrar ▼"})</span></button>
               <button onClick={() => setAbaNav("proximidade")} className="text-xs font-extrabold text-emerald-700">Ver todas ›</button>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            {verDestaque && <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {ofertasDestaque.slice(0, 4).map(prod => (
                 <div key={prod.id} className="bg-white p-2.5 rounded-xl border border-slate-200/70 shadow-sm flex flex-col justify-between text-center">
                   <div>
@@ -279,7 +279,7 @@ function App() {
                   <button onClick={() => { addItem(prod.id); mostrarAviso(`${prod.nome} adicionado à lista!`); }} className="mt-2 w-full bg-emerald-700 text-white font-bold text-[11px] py-1 rounded-lg">+ Lista</button>
                 </div>
               ))}
-            </div>
+            </div>}
           </div>
 
           <div className="bg-amber-50 border border-amber-300/80 p-3.5 rounded-2xl flex items-center justify-between gap-3">
