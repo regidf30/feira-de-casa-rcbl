@@ -95,7 +95,7 @@ async function analisarMidiaComGemini(midiaUrl, mercado) {
   const prompt = `Analise este encarte de supermercado (${mercado}, Distrito Federal). Hoje é ${hoje}. Se não for encarte/oferta de supermercado, retorne []. Extraia TODOS os produtos equivalentes (mesmo tipo e peso aproximado) a este catálogo: ${JSON.stringify(CATALOGO_REF)}. Formato JSON: [{"produto_id":"id","marca":"marca","preco":12.99,"valido_ate":"YYYY-MM-DD"}]. Leia a validade no rodapé; se não houver, use "${padraoValidade}".`;
 
   const hostGoogle = ["generativelanguage", "googleapis", "com"].join(".");
-  const apiUrl = `https://${hostGoogle}/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_KEY}`;
+  const apiUrl = `https://${hostGoogle}/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${GEMINI_KEY}`;
   try {
     const resp = await fetchTimeout(apiUrl, {
       method: "POST",
