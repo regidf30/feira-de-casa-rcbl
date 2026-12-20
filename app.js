@@ -266,7 +266,7 @@ function App() {
   </div>
   {abaColab === "scan" && <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
     <div className="p-3 bg-slate-50 rounded-xl border space-y-2"><h4 className="font-bold text-xs">1. Câmera (Código/QR)</h4>{!cameraAtiva ? <button onClick={iniciarCamera} className="bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg">Abrir Câmera</button> : <button onClick={pararCamera} className="bg-rose-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg">Parar Câmera</button>}<div id="leitor-camera" className="w-full max-w-xs mx-auto overflow-hidden rounded-lg"></div></div>
-    <div className="p-3 bg-slate-50 rounded-xl border space-y-2"><h4 className="font-bold text-xs">2. Foto de Encarte</h4><input type="file" accept="image/*" onChange={lerImagemEncarte} className="block w-full text-xs" /></div>
+    <div className="p-3 bg-slate-50 rounded-xl border space-y-2"><h4 className="font-bold text-xs">2. Fotos de Encarte (várias)</h4><select value={formPreco.mercado} onChange={e => setFormPreco(f => ({ ...f, mercado: e.target.value }))} className="w-full border rounded-lg p-1.5 text-xs font-bold bg-white">{(RAS_DF[ra] || []).map(mk => <option key={mk} value={mk}>{mk}</option>)}</select><input type="file" accept="image/*" multiple onChange={lerImagemEncarte} className="block w-full text-xs" /></div>
   </div>}
   {abaColab === "preco" && <form onSubmit={salvarPreco} className="space-y-2 text-xs">
     <select value={formPreco.prodId} onChange={e => { const p = catalogo.find(x => x.id === e.target.value); setFormPreco(f => ({ ...f, prodId: e.target.value, marca: p?.marcas[0] || "" })); }} className="w-full border rounded-xl p-2 font-bold">{catalogo.map(p => <option key={p.id} value={p.id}>{p.nome}</option>)}</select>
@@ -293,6 +293,10 @@ function App() {
     </div>
   </form>}
   {scanStatus && <p className="text-xs font-bold text-emerald-800 bg-emerald-50 px-3 py-2 rounded-lg">{scanStatus}</p>}
+  {itensEncarte.length > 0 && <div className="space-y-2 border-t pt-2">
+    <div className="flex justify-between items-center"><span className="text-xs font-extrabold text-slate-700">Itens lidos ({itensEncarte.filter(x => x.reconhecido).length} do catálogo):</span><button onClick={aplicarTodosEncarte} className="bg-emerald-700 text-white text-xs font-extrabold px-3 py-1.5 rounded-lg">💾 Salvar Todos ({formPreco.mercado})</button></div>
+    <div className="max-h-40 overflow-y-auto space-y-1">{itensEncarte.filter(x => x.reconhecido).map((it, idx) => (<div key={idx} onClick={() => aplicarItemEncarte(it)} className="flex justify-between items-center text-xs bg-slate-50 p-2 rounded-lg border cursor-pointer hover:border-emerald-400"><span><b>{it.prodNome}</b> ({it.marca})</span><span className="font-black text-emerald-700">{fmt(it.valor)}</span></div>))}</div>
+  </div>}
 </div></div>}
       {abaNav === "inicio" && (
         <div className="max-w-3xl mx-auto px-4 pt-4 space-y-4">
