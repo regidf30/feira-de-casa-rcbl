@@ -83,7 +83,7 @@ async function extrairMidiasDaPagina(fonte) {
 async function analisarMidiaComGemini(midiaUrl, mercado) {
   let buf, mimeType;
   try {
-    const urlLimpa = midiaUrl.includes("/smart/https://") ? "https://" + midiaUrl.split("/smart/https://")[1] : midiaUrl; const res = await fetchTimeout(urlLimpa, {}, 25000);
+    const urlLimpa = midiaUrl.replace("/0x330/smart/", "/1200x0/smart/"); const res = await fetchTimeout(urlLimpa, {}, 25000);
     if (!res.ok) return [];
     buf = Buffer.from(await res.arrayBuffer());
     if (buf.length < 15000 || buf.length > 8 * 1024 * 1024) return [];
@@ -132,6 +132,18 @@ async function main() {
   if (!GEMINI_KEY) { console.error("GEMINI_API_KEY ausente."); process.exit(1); }
   for (const fonte of FONTES_DF) {
     console.log("Verificando encartes de:", fonte.mercado);
+    if (fonte.tipo === "texto_html") {
+      try {
+        const rTxt = await fetchTimeout(fonte.url, {}, 20000);
+        if (rTxt.ok) {
+          const limpo = (await rTxt.text()).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 15000);
+          const b64 = "data:text/plain;base64," + Buffer.from(limpo).toString("base64");
+          const itensTxt = await analisarMidiaComGemini(b64, fonte.mercado);
+          if (itensTxt.length) await salvarNoSupabase(itensTxt, fonte.mercado);
+        }
+      } catch (e) { console.log("Aviso texto:", e.message); }
+      continue;
+    }
     const midias = await extrairMidiasDaPagina(fonte);
     console.log(`Mídias encontradas (${fonte.mercado}):`, midias.length);
     for (const m of midias) {
