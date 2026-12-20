@@ -13,6 +13,14 @@ const CATALOGO_REF = [
   { id: "flocao", nome: "Flocão de Milho 400g", categoria: "Mercearia", marcas: ["Dia a Dia", "Maratá", "Sinha"] },
   { id: "pringles", nome: "Batata Pringles 109g", categoria: "Mercearia", marcas: ["Pringles"] },
   { id: "leite", nome: "Leite Integral 1L", categoria: "Laticínios", marcas: ["Itambé", "Piracanjuba", "Italac"] },
+  { id: "leite_zero", nome: "Leite Zero Lactose 1L", categoria: "Laticínios", marcas: ["Piracanjuba", "Itambé", "Parmalat", "Ninho", "Italac"] },
+  { id: "leite_desnatado", nome: "Leite Desnatado 1L", categoria: "Laticínios", marcas: ["Piracanjuba", "Itambé", "Italac", "Parmalat"] },
+  { id: "queijo_mussarela", nome: "Queijo Muçarela 500g", categoria: "Laticínios", marcas: ["Piracanjuba", "Itambé", "Presidente", "Tirolez"] },
+  { id: "pao_forma", nome: "Pão de Forma 500g", categoria: "Mercearia", marcas: ["Pullman", "Wickbold", "Seven Boys", "Visconti"] },
+  { id: "tomate", nome: "Tomate 1kg", categoria: "Hortifrúti", marcas: ["Hortifrúti DF", "Selecionado"] },
+  { id: "cebola", nome: "Cebola 1kg", categoria: "Hortifrúti", marcas: ["Hortifrúti DF", "Selecionada"] },
+  { id: "feijao_preto", nome: "Feijão Preto 1kg", categoria: "Mercearia", marcas: ["Camil", "Kicaldo", "Tio João", "Cristal"] },
+  { id: "sabonete", nome: "Sabonete 90g", categoria: "Higiene", marcas: ["Dove", "Lux", "Protex", "Nivea"] },
   { id: "manteiga", nome: "Manteiga c/ Sal 200g", categoria: "Laticínios", marcas: ["Itambé", "Aviação", "Piracanjuba"] },
   { id: "ovos", nome: "Ovos Brancos 20un", categoria: "Laticínios", marcas: ["Mantiqueira", "Granja DF", "Katayama"] },
   { id: "parmesao", nome: "Queijo Parmesão Ralado 50g", categoria: "Laticínios", marcas: ["Vigor", "President", "Itambé"] },
@@ -42,7 +50,7 @@ async function extrairImagensDaPagina(fonte) {
   const base = fonte.url.replace(/\/$/, "");
 
   if (fonte.tipo === "wp") {
-    for (const rota of ["/wp-json/wp/v2/media?search=DF&per_page=15", "/wp-json/wp/v2/media?search=Brasilia&per_page=10", "/wp-json/wp/v2/pages?per_page=20"]) {
+    for (const rota of ["/wp-json/wp/v2/media?per_page=30", "/wp-json/wp/v2/media?search=Brasilia&per_page=10", "/wp-json/wp/v2/pages?per_page=20"]) {
       try {
         const rApi = await fetch(base + rota, { headers: { "User-Agent": "Mozilla/5.0" } });
         if (rApi.ok) {
@@ -58,7 +66,7 @@ async function extrairImagensDaPagina(fonte) {
       } catch {}
     }
     return [...new Set(todasImagens)]
-      .filter(u => /df/i.test(u) && !/logo|icon|150x150|opengraph|bfi_thumb|Clube|_TO|_ENTORNO|_LEM|_GO\.pdf/i.test(u))
+      .filter(u => !/logo|icon|150x150|opengraph|bfi_thumb|Clube|_TO|_ENTORNO|_LEM|_GO\.pdf/i.test(u))
       .slice(0, 8);
   }
 
@@ -91,7 +99,7 @@ async function analisarEncarteComGemini(imgUrl, mercado) {
   const prompt = `Analise esta imagem de encarte de supermercado (${mercado}, Distrito Federal). Hoje é ${hoje}. Se a imagem não for um encarte/oferta de supermercado (ex: banner institucional), retorne []. Caso seja encarte, extraia TODOS os produtos da imagem que correspondam ou sejam equivalentes (mesmo tipo e peso aproximado) a algum item deste catálogo: ${JSON.stringify(CATALOGO_REF)}. Retorne APENAS um array JSON puro (sem markdown) no formato: [{"produto_id":"id_do_catalogo","marca":"marca_visivel_na_imagem","preco":12.99,"valido_ate":"YYYY-MM-DD"}]. Leia a data de validade no rodapé do encarte (ex: 18 a 21/12/26 -> 2026-12-21); se não achar, use "${padraoValidade}".`;
 
   const hostGoogle = ["generativelanguage", "googleapis", "com"].join(".");
-  const apiUrl = `https://${hostGoogle}/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${GEMINI_KEY}`;
+  const apiUrl = `https://${hostGoogle}/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_KEY}`;
   const resp = await fetch(apiUrl, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
