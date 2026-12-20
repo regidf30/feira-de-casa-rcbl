@@ -202,8 +202,8 @@ function App() {
   const ofertasDestaque = useMemo(() => catalogo.map(p => {
     let menor = Infinity, promo = false;
     p.marcas.forEach(m => { const info = infoMarcaRA(p, m); if (info.min && info.min < menor) { menor = info.min; promo = info.promo; } });
-    return { ...p, menorPreco: menor === Infinity ? null : menor, emPromo: promo };
-  }).filter(x => x.menorPreco !== null).sort((a, b) => (b.emPromo - a.emPromo) || (a.menorPreco - b.menorPreco)), [catalogo, ra]);
+    const isReal = (RAS_DF[ra] || []).some(mk => p.marcas.some(m => (p.precos[mk]?.validades || {})[m])); return { ...p, menorPreco: menor === Infinity ? null : menor, emPromo: promo, isReal };
+  }).filter(x => x.menorPreco !== null).sort((a, b) => (b.isReal - a.isReal) || (b.emPromo - a.emPromo) || (a.menorPreco - b.menorPreco)), [catalogo, ra]);
 
   const abrirScanner = () => { setAbaColab("scanner"); setModalColab(true); window.scrollTo({ top: 0, behavior: "smooth" }); };
 
@@ -273,7 +273,7 @@ function App() {
                 <div key={prod.id} className="bg-white p-2.5 rounded-xl border border-slate-200/70 shadow-sm flex flex-col justify-between text-center">
                   <div>
                     <div className="text-3xl my-1">{iconeProduto(prod.categoria, prod.nome)}</div>
-                    <p className="font-bold text-xs text-slate-800 line-clamp-1">{prod.nome}</p>
+                    {prod.isReal && <span className="inline-block bg-emerald-100 text-emerald-800 text-[9px] font-black px-1.5 py-0.5 rounded-full mb-0.5">🟢 REAL</span>}<p className="font-bold text-xs text-slate-800 line-clamp-1">{prod.nome}</p>
                     <p className="font-black text-sm text-emerald-800 mt-0.5">{fmt(prod.menorPreco)}</p>
                   </div>
                   <button onClick={() => { addItem(prod.id); mostrarAviso(`${prod.nome} adicionado à lista!`); }} className="mt-2 w-full bg-emerald-700 text-white font-bold text-[11px] py-1 rounded-lg">+ Lista</button>
