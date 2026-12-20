@@ -2,7 +2,7 @@ const { useState, useMemo, useEffect, useRef } = React;
 const _wikiCache = JSON.parse(localStorage.getItem("rcbl_wiki_imgs") || "{}");
 function FotoProduto({ prod, icone }) {
   const isLocal = !String(prod.id).startsWith("prod_");
-  const [url, setUrl] = useState(isLocal ? `./img/${prod.id}.jpg?v=51` : (_wikiCache[prod.id] || ""));
+  const [url, setUrl] = useState(isLocal ? `./img/${prod.id}.jpg?v=52` : (_wikiCache[prod.id] || ""));
   useEffect(() => {
     if (isLocal || _wikiCache[prod.id]) return;
     const q = encodeURIComponent(prod.nome.replace(/\d+(kg|g|ml|l|un)/gi, "").trim());
@@ -13,7 +13,7 @@ function FotoProduto({ prod, icone }) {
       if (img) { _wikiCache[prod.id] = img; localStorage.setItem("rcbl_wiki_imgs", JSON.stringify(_wikiCache)); setUrl(img); }
     }).catch(() => {});
   }, [prod.id]);
-  return url ? <img src={url} alt={prod.nome} onError={() => setUrl("")} className="h-24 w-full object-contain bg-white p-2 mb-1.5 rounded-xl shadow-sm brightness-105 contrast-105 saturate-115 border border-slate-100" loading="lazy" /> : <div className="text-3xl my-1">{icone}</div>;
+  return url ? <img src={url} alt={prod.nome} onError={() => setUrl("")} className="h-24 w-full object-contain bg-white p-1 mb-1 brightness-105 contrast-105 saturate-125" loading="lazy" /> : <div className="text-3xl my-1">{icone}</div>;
 }
 function App() {
   const [ra, setRa] = useState(() => localStorage.getItem("rcbl_ra") || "Ceilândia");
