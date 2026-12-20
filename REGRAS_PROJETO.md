@@ -8,3 +8,5 @@
 - **URLs Inteiras (Sem Encurtamento):** Em scripts e comandos PowerShell, sempre montar URLs concatenando partes (ex.: -join '') para evitar corte ou encurtamento de links ao copiar.
 
 - **UTF-8 PowerShell:** Sempre ler e gravar arquivos de texto/código no PowerShell usando [System.IO.File] com UTF8Encoding(\False) (nunca Get-Content sem -Encoding UTF8) para não corromper emojis ou acentos.
+
+- **Ponto de Retomada Automatico:** Sempre que finalizar uma etapa ou fix do projeto, incluir no proprio comando PowerShell a atualizacao do arquivo local 'frase para lembrar onde paramos.txt' (ignorado no Git) e abri-lo no Bloco de Notas.
