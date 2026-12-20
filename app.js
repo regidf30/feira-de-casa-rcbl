@@ -13,7 +13,7 @@ function FotoProduto({ prod, icone }) {
       if (img) { _wikiCache[prod.id] = img; localStorage.setItem("rcbl_wiki_imgs", JSON.stringify(_wikiCache)); setUrl(img); }
     }).catch(() => {});
   }, [prod.id]);
-  return url ? <img src={url} alt={prod.nome} onError={() => setUrl("")} className="h-20 w-full object-cover mb-1.5 rounded-xl shadow-sm brightness-105 contrast-105 saturate-125 border border-slate-100" loading="lazy" /> : <div className="text-3xl my-1">{icone}</div>;
+  return url ? <img src={url} alt={prod.nome} onError={() => setUrl("")} className="h-20 w-full object-contain bg-white p-1.5 mb-1.5 rounded-xl shadow-sm brightness-105 contrast-105 saturate-115 border border-slate-100" loading="lazy" /> : <div className="text-3xl my-1">{icone}</div>;
 }
 function App() {
   const [ra, setRa] = useState(() => localStorage.getItem("rcbl_ra") || "Ceilândia");
