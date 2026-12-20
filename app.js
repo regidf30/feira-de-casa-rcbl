@@ -198,7 +198,7 @@ function App() {
             const existente = achados.findIndex(x => x.prodId === prodIdFinal && normTxt(x.marca) === normTxt(marcaFinal));
             const novoObj = { texto: `${it.nome} - ${valor}`, valor, prodId: prodIdFinal, prodNome: pm ? pm.nome : it.nome.trim(), marca: marcaFinal, reconhecido: !!pm };
             if (existente >= 0) { repetidos++; achados[existente] = novoObj; } else { achados.push(novoObj); }
-          }
+          });
         } else {
           const { data: { text } } = await Tesseract.recognize(fotoLeve, "por");
           setTextoExtraido(prev => prev + "\n" + text);
