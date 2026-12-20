@@ -82,13 +82,18 @@ async function extrairMidiasDaPagina(fonte) {
 }
 async function analisarMidiaComGemini(midiaUrl, mercado) {
   let buf, mimeType;
-  try {
-    const urlLimpa = midiaUrl.replace("/0x330/smart/", "/1200x0/smart/"); const res = await fetchTimeout(urlLimpa, {}, 25000);
-    if (!res.ok) return [];
-    buf = Buffer.from(await res.arrayBuffer());
-    if (buf.length < 15000 || buf.length > 8 * 1024 * 1024) return [];
-    mimeType = (res.headers.get("content-type") || "").split(";")[0].trim() || (midiaUrl.toLowerCase().endsWith(".pdf") ? "application/pdf" : "image/jpeg");
-  } catch { return []; }
+  if (midiaUrl.startsWith("data:")) {
+    mimeType = "text/plain";
+    buf = Buffer.from(midiaUrl.split(",")[1], "base64");
+  } else {
+    try {
+      const res = await fetchTimeout(midiaUrl, {}, 25000);
+      if (!res.ok) return [];
+      buf = Buffer.from(await res.arrayBuffer());
+      if (buf.length < 4000 || buf.length > 8 * 1024 * 1024) return [];
+      mimeType = (res.headers.get("content-type") || "").split(";")[0].trim() || (midiaUrl.toLowerCase().endsWith(".pdf") ? "application/pdf" : "image/jpeg");
+    } catch { return []; }
+  }
 
   const hoje = new Date().toISOString().split("T")[0];
   const padraoValidade = new Date(Date.now() + 3 * 86400000).toISOString().split("T")[0];
