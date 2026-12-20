@@ -2,7 +2,7 @@ const { useState, useMemo, useEffect, useRef } = React;
 const _wikiCache = JSON.parse(localStorage.getItem("rcbl_wiki_imgs") || "{}");
 function FotoProduto({ prod, icone }) {
   const isLocal = !String(prod.id).startsWith("prod_");
-  const [url, setUrl] = useState(isLocal ? `./img/${prod.id}.jpg?v=49` : (_wikiCache[prod.id] || ""));
+  const [url, setUrl] = useState(isLocal ? `./img/${prod.id}.jpg?v=50` : (_wikiCache[prod.id] || ""));
   useEffect(() => {
     if (isLocal || _wikiCache[prod.id]) return;
     const q = encodeURIComponent(prod.nome.replace(/\d+(kg|g|ml|l|un)/gi, "").trim());
