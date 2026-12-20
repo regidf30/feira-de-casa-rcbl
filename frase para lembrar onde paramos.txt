@@ -1,1 +1,1 @@
-STATUS: fix46 no ar (19/12/2026). Visual app nativo com menu inferior, Ofertas em Destaque retratil (selo REAL), modais Radar de Economia e Comparar Precos, catalogo de 35 produtos com 35 fotos reais locais (img/*.jpg) + busca automatica para novos itens, limpeza automatica de cache SW e robo com Gemini 2.5 Flash.
+STATUS: fix54 no ar (19/12/2026). Vitrine visual estilo encarte com 35 produtos e 35 fotos padronizadas em fundo branco puro (img/*.jpg?v=54), ofertas reais do Supabase com selo REAL, menu inferior nativo, modais Radar/Comparar e robo com Gemini 2.5 Flash.
