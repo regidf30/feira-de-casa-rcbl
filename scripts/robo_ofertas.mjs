@@ -1,5 +1,5 @@
 const SB_URL = "https://" + ["lufblcayskixprsynmpz", "supabase", "co"].join(".");
-const SB_KEY = "sb_publishable_qrtivdhbU5mk-kCsAtJ1kA_ri6qxHY3";
+const SB_KEY = process.env.SUPABASE_SECRET_KEY;
 const GEMINI_KEY = process.env.GEMINI_API_KEY;
 
 const CATALOGO_REF = [
@@ -126,14 +126,16 @@ async function salvarNoSupabase(itens, mercado) {
     const payload = { produto_id: ref.id, produto_nome: ref.nome, categoria: ref.categoria, marca: it.marca || ref.marcas[0], mercado, preco: Number(it.preco), valido_ate: it.valido_ate, em_promo: true };
     const res = await fetchTimeout(`${SB_URL}/rest/v1/ofertas?on_conflict=produto_id,marca,mercado`, {
       method: "POST",
-      headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" },
+      headers: { apikey: SB_KEY, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" },
       body: JSON.stringify(payload)
     });
+    if (!res.ok) { process.exitCode = 1; console.error(`ERRO ao gravar [${mercado}] ${payload.produto_nome}: HTTP ${res.status}`); continue; }
     console.log(`Gravado [${mercado}]: ${payload.produto_nome} (${payload.marca}) - R$ ${payload.preco} até ${payload.valido_ate} [HTTP ${res.status}]`);
   }
 }
 
 async function main() {
+  if (!SB_KEY) { console.error("SUPABASE_SECRET_KEY ausente."); process.exit(1); }
   if (!GEMINI_KEY) { console.error("GEMINI_API_KEY ausente."); process.exit(1); }
   for (const fonte of FONTES_DF) {
     console.log("Verificando encartes de:", fonte.mercado);
