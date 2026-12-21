@@ -62,7 +62,7 @@ function App() {
 
   useEffect(() => {
     const hoje = new Date().toISOString().split("T")[0];
-    sb.from("ofertas").select("*").gte("valido_ate", hoje).order("criado_em", { ascending: true })
+    sb.from("ofertas").select("*").order("criado_em", { ascending: false }).limit(300)
       .then(({ data, error }) => {
         if (!error) { setNuvemOk(true); aplicarOfertasNuvem(data); }
       });
