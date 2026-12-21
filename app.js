@@ -223,7 +223,7 @@ function App() {
               if (existente >= 0) { repetidos++; achados[existente] = novoObj; } else { achados.push(novoObj); }
             }
           }
-        }
+
         setItensEncarte([...achados]);
       } catch (err) {
         setScanStatus("⚠️ Falha na foto " + (idx + 1) + ": " + (err.message || err)); return;
