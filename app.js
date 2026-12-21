@@ -191,14 +191,14 @@ function App() {
           const itensIA = await lerFotoComGemini(fotoLeve, formPreco.mercado);
           for (const it of itensIA) { if (it.chave44 && /^\d{44}$/.test(it.chave44)) { setScanStatus("🧾 Chave de 44 números lida da foto! Abrindo nota na SEFAZ-DF..."); window.open("http://" + ["dec","fazenda","df","gov","br"].join(".") + "/ConsultarNFCe.aspx?chNFe=" + it.chave44 + "&nVersao=100&tpAmb=1", "_blank"); continue; }
             const valor = Number(it.preco);
-            if (!it.nome || !valor || valor <= 0.1 || valor >= 1500) return;
+            if (!it.nome || !valor || valor <= 0.1 || valor >= 1500) continue;
             const pm = catalogo.find(p => p.id === it.id || normTxt(p.nome) === normTxt(it.nome));
             const prodIdFinal = pm ? pm.id : (it.id || "enc_" + normTxt(it.nome).replace(/[^a-z0-9]+/g, "_").slice(0, 24));
             const marcaFinal = (it.marca || (pm ? pm.marcas[0] : "Diversos")).trim();
             const existente = achados.findIndex(x => x.prodId === prodIdFinal && normTxt(x.marca) === normTxt(marcaFinal));
             const novoObj = { texto: `${it.nome} - ${valor}`, valor, prodId: prodIdFinal, prodNome: pm ? pm.nome : it.nome.trim(), marca: marcaFinal, reconhecido: !!pm };
             if (existente >= 0) { repetidos++; achados[existente] = novoObj; } else { achados.push(novoObj); }
-          });
+          }
         } else {
           const { data: { text } } = await Tesseract.recognize(fotoLeve, "por");
           setTextoExtraido(prev => prev + "\n" + text);
