@@ -222,7 +222,7 @@ function App() {
               const novoObj = { texto: linha, valor, prodId: prodIdFinal, prodNome: nomeLimpo, marca: marcaDetectada, reconhecido: !!pm };
               if (existente >= 0) { repetidos++; achados[existente] = novoObj; } else { achados.push(novoObj); }
             }
-          }
+          });
 
         setItensEncarte([...achados]);
       } catch (err) {
