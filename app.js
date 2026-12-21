@@ -292,6 +292,29 @@ function App() {
 
   const [abaNav, setAbaNav] = useState("inicio"); const [modalRadar, setModalRadar] = useState(false); const [modalOfertas, setModalOfertas] = useState(false); const [modalMercados, setModalMercados] = useState(false); const [modalComparar, setModalComparar] = useState(false); const [verDestaque, setVerDestaque] = useState(true); const [verCatSuspensa, setVerCatSuspensa] = useState(false); const [catSuspensa, setCatSuspensa] = useState("Todas"); const [prodCompId, setProdCompId] = useState("arroz");
   const [historicoEncartes, setHistoricoEncartes] = useState(() => { try { return JSON.parse(localStorage.getItem("rcbl_hist_encartes") || "[]"); } catch { return []; } });
+  useEffect(() => {
+    if (!historicoEncartes.length) return;
+    setCatalogo(prev => {
+      let base = [...prev];
+      historicoEncartes.forEach(h => {
+        if (!h.nome || !h.preco) return;
+        const pid = h.id || "enc_" + normTxt(h.nome).replace(/[^a-z0-9]+/g, "_").slice(0, 24);
+        const mk = h.mercado || "Atacadão Dia a Dia", mc = h.marca || "Diversos";
+        const idx = base.findIndex(p => p.id === pid || normTxt(p.nome) === normTxt(h.nome));
+        if (idx > -1) {
+          const p = { ...base[idx], precos: { ...base[idx].precos } };
+          const tab = { ...(p.precos[mk] || {}), [mc]: Number(h.preco) };
+          if (!p.marcas.includes(mc)) p.marcas = [...p.marcas, mc];
+          p.precos[mk] = tab; base[idx] = p;
+        } else {
+          const n = h.nome.toLowerCase();
+          const cat = /vinho|cerveja|refri|suco|agua|energetico/.test(n) ? "Bebidas" : /carne|frango|bife|costela|peixe|linguica|piramutaba/.test(n) ? "Carnes" : /sabao|detergente|amaciante|agua sanitaria|desinfetante/.test(n) ? "Limpeza" : /queijo|leite|manteiga|iogurte|requeijao/.test(n) ? "Laticínios" : /banana|tomate|batata|cebola|maca|manga|mamao/.test(n) ? "Hortifrúti" : "Mercearia";
+          base.push({ id: pid, categoria: cat, nome: h.nome, marcas: [mc], precos: { [mk]: { [mc]: Number(h.preco), promo: [mc] } } });
+        }
+      });
+      return base;
+    });
+  }, [historicoEncartes]);
   const [modalHistEncarte, setModalHistEncarte] = useState(false);
   const [buscaHist, setBuscaHist] = useState("");
   const [alertaMelhorOferta, setAlertaMelhorOferta] = useState(null);
