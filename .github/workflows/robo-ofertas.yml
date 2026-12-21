@@ -19,4 +19,5 @@ jobs:
       - name: Executar leitor de encartes com IA
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
         run: node scripts/robo_ofertas.mjs
