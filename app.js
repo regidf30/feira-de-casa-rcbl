@@ -42,7 +42,7 @@ function App() {
     setCatalogo(prev => {
       let base = [...prev];
       listaNuvem.forEach(of => {
-        const idx = base.findIndex(p => p.id === of.produto_id);
+        const idx = base.findIndex(p => p.id === of.produto_id || (of.produto_nome && normTxt(p.nome) === normTxt(of.produto_nome)));
         if (idx > -1) {
           const p = { ...base[idx], precos: { ...base[idx].precos } };
           const tab = { ...(p.precos[of.mercado] || {}) }; if (of.marca && !p.marcas.includes(of.marca)) p.marcas = [...p.marcas, of.marca];
