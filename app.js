@@ -189,7 +189,7 @@ function App() {
         const fotoLeve = await comprimirFoto(files[idx]);
         if (modoIA) {
           const itensIA = await lerFotoComGemini(fotoLeve, formPreco.mercado);
-          for (const it of itensIA) { if (it.chave44 && /^\d{44}$/.test(it.chave44)) { setScanStatus("🧾 Chave de 44 números lida da foto! Abrindo nota na SEFAZ-DF..."); window.open("http://" + ["dec","fazenda","df","gov","br"].join(".") + "/ConsultarNFCe.aspx?chNFe=" + it.chave44 + "&nVersao=100&tpAmb=1", "_blank"); continue; }
+          for (const it of itensIA) { if (it.chave44 && /^\d{44}$/.test(it.chave44)) { const u = "http://" + ["dec","fazenda","df","gov","br"].join(".") + "/ConsultarNFCe.aspx?chNFe=" + it.chave44 + "&nVersao=100&tpAmb=1"; setTextoExtraido(u); setScanStatus("🧾 Chave 44 números lida! Toque no link azul abaixo para abrir na SEFAZ-DF."); continue; }
             const valor = Number(it.preco);
             if (!it.nome || !valor || valor <= 0.1 || valor >= 1500) continue;
             const pm = catalogo.find(p => p.id === it.id || normTxt(p.nome) === normTxt(it.nome));
@@ -462,7 +462,7 @@ function App() {
       <button type="submit" className="bg-amber-400 text-emerald-950 font-extrabold px-3 py-2 rounded-xl">+ Criar</button>
     </div>
   </form>}
-  {scanStatus && <p className="text-xs font-bold text-emerald-800 bg-emerald-50 px-3 py-2 rounded-lg">{scanStatus}</p>}
+  {scanStatus && <div className="text-xs font-bold text-emerald-800 bg-emerald-50 px-3 py-2 rounded-lg space-y-1.5"><p>{scanStatus}</p>{textoExtraido.startsWith("http") && <a href={textoExtraido} target="_blank" rel="noreferrer" className="inline-block bg-blue-600 text-white px-3 py-1.5 rounded-lg font-extrabold">🌐 Abrir Nota na SEFAZ-DF ›</a>}</div>}
   {itensEncarte.length > 0 && <div className="space-y-2 border-t pt-2">
     <div className="bg-emerald-50 border border-emerald-300 p-2.5 rounded-xl space-y-2"><div className="flex justify-between items-center"><span className="text-[11px] font-black uppercase text-emerald-900">3º Passo • Confirme e Salve ({itensEncarte.length} itens)</span>{!lendoEncarte && <button type="button" onClick={() => { setItensEncarte([]); setScanStatus(""); }} className="text-[11px] text-rose-700 font-bold underline">🗑️ Limpar</button>}</div><button type="button" onClick={aplicarTodosEncarte} className="w-full bg-emerald-700 text-white text-xs font-extrabold py-2.5 rounded-xl">💾 Salvar Todos no {formPreco.mercado}</button></div>
     <div className="max-h-40 overflow-y-auto space-y-1">{itensEncarte.map((it, idx) => (<div key={idx} onClick={() => aplicarItemEncarte(it)} className="flex justify-between items-center text-xs bg-slate-50 p-2 rounded-lg border cursor-pointer hover:border-emerald-400"><span><b>{it.prodNome}</b> ({it.marca})</span><span className="font-black text-emerald-700">{fmt(it.valor)}</span></div>))}</div>
