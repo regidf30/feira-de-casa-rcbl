@@ -54,6 +54,12 @@ function App() {
           if (of.valido_ate) tab.validades[of.marca] = of.valido_ate;
           p.precos[of.mercado] = tab;
           base[idx] = p;
+        } else if (of.produto_nome) {
+          const n = of.produto_nome.toLowerCase();
+          const catAuto = /vinho|cerveja|refri|suco|agua|energetico/.test(n) ? "Bebidas" : /carne|frango|bife|costela|peixe|linguica|piramutaba/.test(n) ? "Carnes" : /sabao|detergente|amaciante|agua sanitaria|desinfetante/.test(n) ? "Limpeza" : /queijo|leite|manteiga|iogurte|requeijao/.test(n) ? "Laticínios" : /banana|tomate|batata|cebola|maca|manga|mamao/.test(n) ? "Hortifrúti" : (of.categoria || "Mercearia");
+          const mc = of.marca || "Diversos";
+          const tab = { [mc]: Number(of.preco), promo: of.em_promo ? [mc] : [], validades: of.valido_ate ? { [mc]: of.valido_ate } : {} };
+          base.push({ id: of.produto_id, categoria: catAuto, nome: of.produto_nome, marcas: [mc], precos: { [of.mercado]: tab } });
         }
       });
       return base;
