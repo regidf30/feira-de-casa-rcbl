@@ -359,7 +359,7 @@ function App() {
   }, [catalogo, historicoEncartes, ra]);
   const ofertasDestaque = useMemo(() => catalogo.map(p => {
     let menor = Infinity, promo = false, melhorMercado = "";
-    (RAS_DF[ra] || []).forEach(mk => { const t = p.precos[mk] || {}; p.marcas.forEach(m => { if (typeof t[m] === "number" && t[m] < menor) { menor = t[m]; melhorMercado = mk; promo = (t.promo || []).includes(m); } }); });
+    const mksBusca = [...new Set([...(RAS_DF[ra] || []), ...Object.keys(p.precos || {})])]; mksBusca.forEach(mk => { const t = p.precos[mk] || {}; p.marcas.forEach(m => { if (typeof t[m] === "number" && t[m] < menor) { menor = t[m]; melhorMercado = mk; promo = (t.promo || []).includes(m); } }); });
     const isReal = (RAS_DF[ra] || []).some(mk => p.marcas.some(m => (p.precos[mk]?.validades || {})[m]));
     return { ...p, menorPreco: menor === Infinity ? null : menor, emPromo: promo, isReal, melhorMercado };
   }).filter(x => x.menorPreco !== null).sort((a, b) => (b.isReal - a.isReal) || (b.emPromo - a.emPromo) || (a.menorPreco - b.menorPreco)), [catalogo, ra]);
