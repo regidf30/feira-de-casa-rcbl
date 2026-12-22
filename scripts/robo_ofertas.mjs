@@ -46,6 +46,15 @@ const FONTES_DF = [
   { mercado: "Atacadão", tipo: "html", url: "https://brcatalogos.com.br/atacadao/loja-df-brasilia-ceilandia" }
 ];
 
+const INICIO = Date.now();
+const MAX_TEMPO_MS = 8.5 * 60 * 1000;
+const estourouTempo = () => Date.now() - INICIO > MAX_TEMPO_MS;
+const dormir = ms => new Promise(r => setTimeout(r, ms));
+const resumo = {};
+const R = m => (resumo[m] ||= { midias: 0, lidas: 0, semOferta: 0, falhasIA: 0, gravados: 0, errosGravacao: 0, aviso: "" });
+const NAO_ENCARTE = /logo|icon|favicon|avatar|sprite|svg|150x150|opengraph|bfi_thumb|cartao|cartoes|cart%C3%B5es|card|aceito|pagamento|payment|selo|badge|google-play|app-store|whatsapp|facebook|instagram|\/\d{1,3}x\d{1,3}\//i;
+const TAMANHO_MIN_IMAGEM = 30000;
+
 async function fetchTimeout(u, opts = {}, ms = 15000) {
   return fetch(u, { ...opts, headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36", ...(opts.headers || {}) }, signal: AbortSignal.timeout(ms) });
 }
@@ -66,20 +75,43 @@ async function extrairMidiasDaPagina(fonte) {
               if (/df|bras[ií]lia|entorno/i.test(item.title?.rendered || item.slug || "")) midias.push(...encontrados);
             }
           });
-        }
-      } catch {}
+        } else console.log(`Aviso ${fonte.mercado}: ${rota.split("?")[0]} respondeu HTTP ${rApi.status}`);
+      } catch (e) { console.log(`Aviso ${fonte.mercado}: ${e.message}`); }
     }
-    return [...new Set(midias)].filter(u => !/logo|icon|150x150|opengraph|bfi_thumb|Clube|_TO|_LEM|_GO\.pdf/i.test(u)).slice(0, 8);
+    return [...new Set(midias)].filter(u => !/Clube|_TO|_LEM|_GO\.pdf/i.test(u) && !NAO_ENCARTE.test(u)).slice(0, 8);
   }
   try {
     const resp = await fetchTimeout(fonte.url);
     if (resp.ok) {
       const html = await resp.text();
+      console.log(`${fonte.mercado}: página respondeu HTTP ${resp.status} com ${html.length} caracteres`);
       midias.push(...[...html.matchAll(/https?:\/\/[^"'\s>]+\.(?:jpg|jpeg|png|webp|pdf)(?:\?[^"'\s>]*)?/gi)].map(m => m[0]));
-    }
-  } catch (e) { console.log(`Aviso ${fonte.mercado}:`, e.message); }
-  return [...new Set(midias)].filter(u => !/logo|icon|favicon|avatar|banner-cookie|sprite|150x150|svg/i.test(u)).filter(u => /oferta|encarte|folheto|tabloide|jornal|promo|df|brasilia|ceilandia|taguatinga|uploads|media|assets/i.test(u)).slice(0, 6);
+    } else R(fonte.mercado).aviso = `página respondeu HTTP ${resp.status}`;
+  } catch (e) { R(fonte.mercado).aviso = `página não abriu (${e.message})`; }
+  if (R(fonte.mercado).aviso) console.log(`Aviso ${fonte.mercado}: ${R(fonte.mercado).aviso}`);
+  return [...new Set(midias)].filter(u => !NAO_ENCARTE.test(u)).filter(u => /oferta|encarte|folheto|tabloide|jornal|promo|df|brasilia|ceilandia|taguatinga|uploads|media|assets/i.test(u)).slice(0, 6);
 }
+
+async function chamarGemini(apiUrl, body) {
+  const esperas = [3000, 8000, 15000];
+  for (let t = 0; t <= esperas.length; t++) {
+    try {
+      const resp = await fetchTimeout(apiUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body }, 45000);
+      const json = await resp.json().catch(() => ({}));
+      if (resp.ok) return { ok: true, json };
+      const temporario = [429, 500, 502, 503, 504].includes(resp.status);
+      const vaiTentar = temporario && t < esperas.length && !estourouTempo();
+      console.log(`Gemini HTTP ${resp.status}${vaiTentar ? ` - tentando de novo em ${esperas[t] / 1000}s` : ""}`);
+      if (!vaiTentar) return { ok: false };
+    } catch (e) {
+      console.log("Falha IA:", e.message);
+      if (t === esperas.length || estourouTempo()) return { ok: false };
+    }
+    await dormir(esperas[t]);
+  }
+  return { ok: false };
+}
+
 async function analisarMidiaComGemini(midiaUrl, mercado) {
   let buf, mimeType;
   if (midiaUrl.startsWith("data:")) {
@@ -88,11 +120,11 @@ async function analisarMidiaComGemini(midiaUrl, mercado) {
   } else {
     try {
       const res = await fetchTimeout(midiaUrl, { headers: { Referer: new URL(midiaUrl).origin + "/", Accept: "image/*,application/pdf,*/*" } }, 25000);
-      if (!res.ok) return [];
+      if (!res.ok) { console.log(`Imagem não abriu (HTTP ${res.status})`); return { itens: [], falhou: false }; }
       buf = Buffer.from(await res.arrayBuffer());
-      if (buf.length < 4000 || buf.length > 8 * 1024 * 1024) return [];
+      if (buf.length < TAMANHO_MIN_IMAGEM || buf.length > 8 * 1024 * 1024) { console.log(`Ignorada (tamanho ${buf.length} bytes, não parece encarte)`); return { itens: [], falhou: false }; }
       mimeType = (res.headers.get("content-type") || "").split(";")[0].trim() || (midiaUrl.toLowerCase().endsWith(".pdf") ? "application/pdf" : "image/jpeg");
-    } catch { return []; }
+    } catch (e) { console.log(`Imagem não abriu (${e.message})`); return { itens: [], falhou: false }; }
   }
 
   const hoje = new Date().toISOString().split("T")[0];
@@ -101,21 +133,18 @@ async function analisarMidiaComGemini(midiaUrl, mercado) {
 
   const hostGoogle = ["generativelanguage", "googleapis", "com"].join(".");
   const apiUrl = `https://${hostGoogle}/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${GEMINI_KEY}`;
+  const body = JSON.stringify({
+    generationConfig: { responseMimeType: "application/json", temperature: 0.1 },
+    contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: mimeType, data: buf.toString("base64") } }] }]
+  });
+  const r = await chamarGemini(apiUrl, body);
+  if (!r.ok) return { itens: [], falhou: true };
   try {
-    const resp = await fetchTimeout(apiUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        generationConfig: { responseMimeType: "application/json", temperature: 0.1 },
-        contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: mimeType, data: buf.toString("base64") } }] }]
-      })
-    }, 45000);
-    const json = await resp.json();
-    if (!resp.ok) { console.log("Erro Gemini HTTP " + resp.status + ":", JSON.stringify(json).slice(0, 200)); return []; }
-    const parsed = JSON.parse(json?.candidates?.[0]?.content?.parts?.[0]?.text || "[]");
-    console.log("IA retornou:", parsed.length, "item(ns)");
-    return Array.isArray(parsed) ? parsed : [];
-  } catch (e) { console.log("Falha IA:", e.message); return []; }
+    const parsed = JSON.parse(r.json?.candidates?.[0]?.content?.parts?.[0]?.text || "[]");
+    const itens = Array.isArray(parsed) ? parsed : [];
+    console.log("IA retornou:", itens.length, "item(ns)");
+    return { itens, falhou: false };
+  } catch (e) { console.log("Resposta da IA ilegível:", e.message); return { itens: [], falhou: true }; }
 }
 
 async function salvarNoSupabase(itens, mercado) {
@@ -129,35 +158,71 @@ async function salvarNoSupabase(itens, mercado) {
       headers: { apikey: SB_KEY, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" },
       body: JSON.stringify(payload)
     });
-    if (!res.ok) { process.exitCode = 1; console.error(`ERRO ao gravar [${mercado}] ${payload.produto_nome}: HTTP ${res.status}`); continue; }
+    if (!res.ok) { process.exitCode = 1; R(mercado).errosGravacao++; console.error(`ERRO ao gravar [${mercado}] ${payload.produto_nome}: HTTP ${res.status}`); continue; }
+    R(mercado).gravados++;
     console.log(`Gravado [${mercado}]: ${payload.produto_nome} (${payload.marca}) - R$ ${payload.preco} até ${payload.valido_ate} [HTTP ${res.status}]`);
   }
+}
+
+async function verificarBanco() {
+  if (/^sb_publishable_/.test(SB_KEY)) { console.error("ERRO: a chave configurada é a PÚBLICA. Use a chave que começa com sb_secret_."); process.exit(1); }
+  const res = await fetchTimeout(`${SB_URL}/rest/v1/ofertas?select=produto_id&limit=1`, { headers: { apikey: SB_KEY } });
+  if (!res.ok) { console.error(`ERRO: o banco recusou a chave (HTTP ${res.status}).`); process.exit(1); }
+  console.log("Banco: chave aceita.");
+}
+
+async function processarImagens(fonte, midias) {
+  for (const m of midias) {
+    if (estourouTempo()) { console.log("Tempo limite do robô atingido; as imagens restantes ficam para a próxima execução."); R(fonte.mercado).aviso ||= "tempo esgotado"; return; }
+    console.log("Lendo:", m);
+    const { itens, falhou } = await analisarMidiaComGemini(m, fonte.mercado);
+    R(fonte.mercado).lidas++;
+    if (falhou) R(fonte.mercado).falhasIA++;
+    else if (!itens.length) R(fonte.mercado).semOferta++;
+    if (itens.length) await salvarNoSupabase(itens, fonte.mercado);
+  }
+}
+
+function imprimirResumo() {
+  console.log("\n===== RESUMO =====");
+  let total = 0;
+  for (const [m, x] of Object.entries(resumo)) {
+    total += x.gravados;
+    console.log(`${m}: imagens ${x.midias} | lidas ${x.lidas} | sem oferta ${x.semOferta} | falhas da IA ${x.falhasIA} | gravados ${x.gravados}${x.errosGravacao ? ` | ERROS de gravação ${x.errosGravacao}` : ""}${x.aviso ? ` | aviso: ${x.aviso}` : ""}`);
+    if (!x.gravados) console.log(`::warning::${m}: nenhuma oferta gravada${x.falhasIA ? ` (${x.falhasIA} falha(s) da IA)` : x.aviso ? ` (${x.aviso})` : ""}`);
+  }
+  console.log(`Total gravado: ${total}`);
+  if (!total) console.log("::warning::Nenhuma oferta foi gravada nesta execução.");
 }
 
 async function main() {
   if (!SB_KEY) { console.error("SUPABASE_SECRET_KEY ausente."); process.exit(1); }
   if (!GEMINI_KEY) { console.error("GEMINI_API_KEY ausente."); process.exit(1); }
+  await verificarBanco();
   for (const fonte of FONTES_DF) {
     console.log("Verificando encartes de:", fonte.mercado);
+    R(fonte.mercado);
     if (fonte.tipo === "texto_html") {
       try {
         const rTxt = await fetchTimeout(fonte.url, {}, 20000);
         if (rTxt.ok) {
-          const limpo = (await rTxt.text()).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 15000);
+          const limpo = (await rTxt.text()).replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 15000);
+          console.log(`${fonte.mercado}: texto útil da página = ${limpo.length} caracteres`);
+          if (limpo.length < 500) { R(fonte.mercado).aviso = "página quase sem texto (provavelmente carrega por JavaScript)"; console.log(`Aviso ${fonte.mercado}: ${R(fonte.mercado).aviso}`); continue; }
           const b64 = "data:text/plain;base64," + Buffer.from(limpo).toString("base64");
-          const itensTxt = await analisarMidiaComGemini(b64, fonte.mercado);
-          if (itensTxt.length) await salvarNoSupabase(itensTxt, fonte.mercado);
-        }
-      } catch (e) { console.log("Aviso texto:", e.message); }
+          const { itens, falhou } = await analisarMidiaComGemini(b64, fonte.mercado);
+          R(fonte.mercado).lidas++;
+          if (falhou) R(fonte.mercado).falhasIA++; else if (!itens.length) R(fonte.mercado).semOferta++;
+          if (itens.length) await salvarNoSupabase(itens, fonte.mercado);
+        } else { R(fonte.mercado).aviso = `página respondeu HTTP ${rTxt.status}`; console.log(`Aviso ${fonte.mercado}: ${R(fonte.mercado).aviso}`); }
+      } catch (e) { R(fonte.mercado).aviso = `erro (${e.message})`; console.log("Aviso texto:", e.message); }
       continue;
     }
     const midias = await extrairMidiasDaPagina(fonte);
+    R(fonte.mercado).midias = midias.length;
     console.log(`Mídias encontradas (${fonte.mercado}):`, midias.length);
-    for (const m of midias) {
-      console.log("Lendo:", m);
-      const itens = await analisarMidiaComGemini(m, fonte.mercado);
-      if (itens.length) await salvarNoSupabase(itens, fonte.mercado);
-    }
+    await processarImagens(fonte, midias);
   }
+  imprimirResumo();
 }
 main();
