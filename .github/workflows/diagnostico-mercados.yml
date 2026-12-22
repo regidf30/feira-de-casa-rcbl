@@ -1,0 +1,21 @@
+name: Diagnostico dos Mercados Online
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnostico:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Baixar codigo
+        uses: actions/checkout@v5
+      - name: Configurar Node 22
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Testar lojas online dos mercados
+        run: node scripts/diagnostico_mercados.mjs
