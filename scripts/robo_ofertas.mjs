@@ -1,6 +1,7 @@
 const SB_URL = "https://" + ["lufblcayskixprsynmpz", "supabase", "co"].join(".");
-const SB_KEY = process.env.SUPABASE_SECRET_KEY;
-const GEMINI_KEY = process.env.GEMINI_API_KEY;
+const SB_KEY = (process.env.SUPABASE_SECRET_KEY || "").replace(/\s+/g, "");
+const GEMINI_KEY = (process.env.GEMINI_API_KEY || "").replace(/\s+/g, "");
+const UA_ROBO = "feira-de-casa-robo/1.0 (+https://github.com/regidf30/feira-de-casa-rcbl)";
 
 const CATALOGO_REF = [
   { id: "arroz", nome: "Arroz Branco 5kg", categoria: "Mercearia", marcas: ["Tio João", "Camil", "Cristal"] },
@@ -155,7 +156,7 @@ async function salvarNoSupabase(itens, mercado) {
     const payload = { produto_id: ref.id, produto_nome: ref.nome, categoria: ref.categoria, marca: it.marca || ref.marcas[0], mercado, preco: Number(it.preco), valido_ate: it.valido_ate, em_promo: true };
     const res = await fetchTimeout(`${SB_URL}/rest/v1/ofertas?on_conflict=produto_id,marca,mercado`, {
       method: "POST",
-      headers: { apikey: SB_KEY, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" },
+      headers: { "User-Agent": UA_ROBO, apikey: SB_KEY, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" },
       body: JSON.stringify(payload)
     });
     if (!res.ok) { process.exitCode = 1; R(mercado).errosGravacao++; console.error(`ERRO ao gravar [${mercado}] ${payload.produto_nome}: HTTP ${res.status}`); continue; }
@@ -166,8 +167,12 @@ async function salvarNoSupabase(itens, mercado) {
 
 async function verificarBanco() {
   if (/^sb_publishable_/.test(SB_KEY)) { console.error("ERRO: a chave configurada é a PÚBLICA. Use a chave que começa com sb_secret_."); process.exit(1); }
-  const res = await fetchTimeout(`${SB_URL}/rest/v1/ofertas?select=produto_id&limit=1`, { headers: { apikey: SB_KEY } });
-  if (!res.ok) { console.error(`ERRO: o banco recusou a chave (HTTP ${res.status}).`); process.exit(1); }
+  const res = await fetchTimeout(`${SB_URL}/rest/v1/ofertas?select=produto_id&limit=1`, { headers: { "User-Agent": UA_ROBO, apikey: SB_KEY } });
+  if (!res.ok) {
+    const corpo = (await res.text().catch(() => "")).slice(0, 200);
+    console.error(`ERRO: o banco recusou a chave (HTTP ${res.status}). Chave lida: começa com "${SB_KEY.slice(0, 10)}", ${SB_KEY.length} caracteres. Resposta: ${corpo}`);
+    process.exit(1);
+  }
   console.log("Banco: chave aceita.");
 }
 
