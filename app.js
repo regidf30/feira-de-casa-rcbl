@@ -15,6 +15,54 @@ function FotoProduto({ prod, icone }) {
   }, [prod.id]);
   return url ? <img src={url} alt={prod.nome} onError={() => setUrl("")} className="h-24 w-full object-contain bg-white p-1 mb-1 brightness-105 contrast-105 saturate-125" loading="lazy" /> : <div className="text-3xl my-1">{icone}</div>;
 }
+const HOJE_ISO = () => new Date().toISOString().split("T")[0];
+const CHAVES_META = ["promo", "validades", "fontes", "datas"];
+// Lê o preço de UMA marca em UM mercado. Nunca completa com outro mercado ou outra marca.
+function lerPrecoMarca(prod, mercado, marca) {
+  const tab = prod && prod.precos && prod.precos[mercado];
+  if (!tab || typeof tab[marca] !== "number") return null;
+  const val = (tab.validades || {})[marca];
+  if (val && val < HOJE_ISO()) return null;
+  const fonte = (tab.fontes || {})[marca] || (val ? "nuvem" : "referencia");
+  return { preco: tab[marca], marcaUsada: marca, fonte, data: (tab.datas || {})[marca] || null, validoAte: val || null, emPromo: (tab.promo || []).includes(marca) };
+}
+function melhorPrecoProduto(prod, mercado, marcaPedida) {
+  if (marcaPedida !== "Qualquer marca") return lerPrecoMarca(prod, mercado, marcaPedida);
+  let melhor = null;
+  (prod.marcas || []).forEach(m => { const r = lerPrecoMarca(prod, mercado, m); if (r && (!melhor || r.preco < melhor.preco)) melhor = r; });
+  return melhor;
+}
+// Remove preços de referência copiados. Mercado "copiador" = aparece com tabela idêntica a outros 2 ou mais mercados em algum produto.
+// Em grupos de 3 ou mais, todos perdem o preço de referência; em pares com 2 ou mais marcas, só perde quem é copiador em outros produtos.
+function sanearCatalogo(cat) {
+  const lista = cat || [];
+  const agrupar = (p) => {
+    const grupos = {};
+    Object.entries(p.precos || {}).forEach(([mk, tab]) => {
+      const sig = JSON.stringify(Object.fromEntries(Object.entries(tab || {}).filter(([k]) => k === "promo" || !CHAVES_META.includes(k))));
+      (grupos[sig] = grupos[sig] || []).push(mk);
+    });
+    return Object.values(grupos).filter(g => g.length > 1);
+  };
+  const copiadores = new Set();
+  lista.forEach(p => agrupar(p).forEach(g => { if (g.length >= 3) g.forEach(mk => copiadores.add(mk)); }));
+  return lista.map(p => {
+    const precos = { ...(p.precos || {}) };
+    agrupar(p).forEach(g => {
+      const nPrecos = Object.entries(precos[g[0]] || {}).filter(([, v]) => typeof v === "number").length;
+      let alvo = [];
+      if (g.length >= 3) alvo = g;
+      else if (nPrecos >= 2) alvo = g.filter(mk => copiadores.has(mk));
+      alvo.forEach(mk => {
+        const tab = { ...precos[mk] }; let mudou = false;
+        (p.marcas || []).forEach(m => { if (typeof tab[m] === "number" && !(tab.fontes || {})[m] && !(tab.validades || {})[m]) { delete tab[m]; mudou = true; } });
+        if (mudou) precos[mk] = tab;
+      });
+    });
+    return { ...p, precos };
+  });
+}
+
 function App() {
   const [ra, setRa] = useState(() => localStorage.getItem("rcbl_ra") || "Ceilândia");
   const [catalogo, setCatalogo] = useState(() => {
@@ -36,6 +84,7 @@ function App() {
   const [lista, setLista] = useState(() => { try { const s = localStorage.getItem("rcbl_lista"); return s ? JSON.parse(s) : [{ id: "arroz", marca: "Tio João", qtd: 2 }, { id: "feijao", marca: "Qualquer marca", qtd: 3 }, { id: "cafe", marca: "Pilão", qtd: 2 }]; } catch { return []; } });
   useEffect(() => { localStorage.setItem("rcbl_ra", ra); }, [ra]);
   useEffect(() => { localStorage.setItem("rcbl_lista", JSON.stringify(lista)); }, [lista]);
+  useEffect(() => { setCatalogo(prev => sanearCatalogo(prev)); }, []);
   useEffect(() => { localStorage.setItem("rcbl_catalogo", JSON.stringify(catalogo)); }, [catalogo]);
     const aplicarOfertasNuvem = (listaNuvem) => {
     if (!listaNuvem || !listaNuvem.length) return;
@@ -47,6 +96,8 @@ function App() {
           const p = { ...base[idx], precos: { ...base[idx].precos } };
           const tab = { ...(p.precos[of.mercado] || {}) }; if (of.marca && !p.marcas.includes(of.marca)) p.marcas = [...p.marcas, of.marca];
           tab[of.marca] = Number(of.preco);
+          tab.fontes = { ...(tab.fontes || {}), [of.marca]: "nuvem" };
+          tab.datas = { ...(tab.datas || {}), [of.marca]: String(of.criado_em || "").slice(0, 10) || HOJE_ISO() };
           const promos = new Set(tab.promo || []);
           of.em_promo ? promos.add(of.marca) : promos.delete(of.marca);
           tab.promo = [...promos];
@@ -58,7 +109,7 @@ function App() {
           const n = of.produto_nome.toLowerCase();
           const catAuto = /vinho|cerveja|refri|suco|agua|energetico/.test(n) ? "Bebidas" : /carne|frango|bife|costela|peixe|linguica|piramutaba/.test(n) ? "Carnes" : /sabao|detergente|amaciante|agua sanitaria|desinfetante/.test(n) ? "Limpeza" : /queijo|leite|manteiga|iogurte|requeijao/.test(n) ? "Laticínios" : /banana|tomate|batata|cebola|maca|manga|mamao/.test(n) ? "Hortifrúti" : (of.categoria || "Mercearia");
           const mc = of.marca || "Diversos";
-          const tab = { [mc]: Number(of.preco), promo: of.em_promo ? [mc] : [], validades: of.valido_ate ? { [mc]: of.valido_ate } : {} };
+          const tab = { [mc]: Number(of.preco), promo: of.em_promo ? [mc] : [], validades: of.valido_ate ? { [mc]: of.valido_ate } : {}, fontes: { [mc]: "nuvem" }, datas: { [mc]: HOJE_ISO() } };
           base.push({ id: of.produto_id, categoria: catAuto, nome: of.produto_nome, marcas: [mc], precos: { [of.mercado]: tab } });
         }
       });
@@ -70,7 +121,7 @@ function App() {
     const hoje = new Date().toISOString().split("T")[0];
     sb.from("ofertas").select("*").order("criado_em", { ascending: false }).limit(300)
       .then(({ data, error }) => {
-        if (!error) { setNuvemOk(true); aplicarOfertasNuvem(data); }
+        if (!error) { setNuvemOk(true); aplicarOfertasNuvem((data || []).filter(o => !o.valido_ate || o.valido_ate >= hoje)); }
       });
   }, []);
 
@@ -89,9 +140,9 @@ function App() {
   const urlEmbed = (mk) => "https://maps.google." + "com/maps?q=" + encodeURIComponent((mk === "Dona de Casa" ? "Dona Mercado Supermercado" : "Supermercado " + mk) + " " + ra + " DF") + "&t=&z=14&ie=UTF8&iwloc=&output=embed";
   const infoMarcaRA = (prod, m) => {
     const ms = RAS_DF[ra] || [];
-    let min = Infinity, promo = false;
-    ms.forEach(mk => { const t = prod.precos[mk] || {}; if (t[m] && t[m] < min) { min = t[m]; promo = (t.promo || []).includes(m); } });
-    return { min: min === Infinity ? null : min, promo };
+    let min = Infinity, promo = false, fonte = null;
+    ms.forEach(mk => { const r = lerPrecoMarca(prod, mk, m); if (r && r.preco < min) { min = r.preco; promo = r.emPromo; fonte = r.fonte; } });
+    return { min: min === Infinity ? null : min, promo, fonte };
   };
   const categorias = ["Todas", ...new Set(catalogo.map(p => p.categoria))];
   const catalogoFiltrado = catalogo.filter(p => catAtiva === "Todas" || p.categoria === catAtiva);
@@ -258,6 +309,8 @@ function App() {
       const tab = { ...(precos[formPreco.mercado] || {}) };
       const mc = match.marca || p.marcas[0];
       tab[mc] = match.valor;
+      tab.fontes = { ...(tab.fontes || {}), [mc]: "voce" }; tab.datas = { ...(tab.datas || {}), [mc]: HOJE_ISO() };
+      if (tab.validades) { tab.validades = { ...tab.validades }; delete tab.validades[mc]; }
       tab.promo = [...new Set([...(tab.promo || []), mc])];
       precos[formPreco.mercado] = tab;
       return { ...p, precos };
@@ -270,21 +323,24 @@ function App() {
   const mudarQtd = (idx, d) => setLista(prev => prev.map((it, i) => i === idx ? { ...it, qtd: it.qtd + d } : it).filter(i => i.qtd > 0));
   const mudarMarca = (idx, marca) => setLista(prev => prev.map((it, i) => i === idx ? { ...it, marca } : it));
   const [listasSalvas, setListasSalvas] = useState(() => { try { const old = JSON.parse(localStorage.getItem("rcbl_favorita") || "[]"); const obj = JSON.parse(localStorage.getItem("rcbl_listas") || "{}"); if (old.length && !Object.keys(obj).length) obj["Minha Lista"] = old; return obj; } catch { return {}; } }); const limparLista = () => { setLista([]); setAberto(null); setVerMista(false); };   const salvarFavorita = () => { if (!lista.length) return; const nome = prompt("Nome desta lista (ex: Compra do Mês, Churrasco):", "Compra do Mês"); if (!nome || !nome.trim()) return; const prox = { ...listasSalvas, [nome.trim()]: lista }; setListasSalvas(prox); localStorage.setItem("rcbl_listas", JSON.stringify(prox)); mostrarAviso("Lista \"" + nome.trim() + "\" salva!"); };   const carregarFavorita = (nome) => { const itens = listasSalvas[nome]; if (!itens) return; setLista(itens.map(i => ({ ...i, pego: false }))); setAberto(null); mostrarAviso("Lista \"" + nome + "\" aberta!"); }; const excluirFavorita = (nome) => { const prox = { ...listasSalvas }; delete prox[nome]; setListasSalvas(prox); localStorage.setItem("rcbl_listas", JSON.stringify(prox)); };
-  const salvarPreco = (e) => { e.preventDefault(); const num = parseFloat(String(formPreco.valor).replace(",", ".")); if (!num || num <= 0) return; setCatalogo(prev => prev.map(p => { if (p.id !== formPreco.prodId) return p; const precos = { ...p.precos }; const tab = { ...(precos[formPreco.mercado] || {}) }; tab[formPreco.marca] = num; const promos = new Set(tab.promo || []); formPreco.promo ? promos.add(formPreco.marca) : promos.delete(formPreco.marca); tab.promo = [...promos]; precos[formPreco.mercado] = tab; return { ...p, precos }; })); const pObj = catalogo.find(x => x.id === formPreco.prodId); enviarOfertaNuvem({ prodId: formPreco.prodId, prodNome: pObj?.nome || "", categoria: pObj?.categoria || "Mercearia", marca: formPreco.marca, mercado: formPreco.mercado, preco: num, promo: formPreco.promo }); setFormPreco(prev => ({ ...prev, valor: "" })); mostrarAviso("Salvo neste celular. Validade: " + validade.split("-").reverse().join("/") + "!"); };
-  const salvarNovoProduto = (e) => { e.preventDefault(); const num = parseFloat(String(formNovo.valor).replace(",", ".")); const marcas = formNovo.marcasTxt.split(",").map(m => m.trim()).filter(Boolean); if (!formNovo.nome.trim() || !marcas.length || !num || num <= 0) return; const id = "prod_" + Date.now(); const todosMercados = [...new Set(Object.values(RAS_DF).flat())]; const precos = {}; todosMercados.forEach(m => { const tab = { promo: m === formNovo.mercado && formNovo.promo ? [marcas[0]] : [] }; marcas.forEach((mc, i) => { tab[mc] = m === formNovo.mercado && i === 0 ? num : +(num * (1 + i * 0.05)).toFixed(2); }); precos[m] = tab; }); setCatalogo(prev => [...prev, { id, categoria: formNovo.categoria, nome: formNovo.nome.trim(), marcas, precos }]); enviarOfertaNuvem({ prodId: id, prodNome: formNovo.nome.trim(), categoria: formNovo.categoria, marca: marcas[0], mercado: formNovo.mercado, preco: num, promo: formNovo.promo }); setFormNovo({ nome: "", categoria: "Mercearia", marcasTxt: "", mercado: formNovo.mercado, valor: "", promo: true }); mostrarAviso("Produto cadastrado neste celular!"); };
-  const resetarDados = () => { localStorage.removeItem("rcbl_catalogo"); setCatalogo(CATALOGO); mostrarAviso("Catálogo restaurado."); };
-  const ranking = useMemo(() => { return (RAS_DF[ra] || []).map(mercado => { let total = 0, promos = 0; const itens = lista.map(item => { const prod = catalogo.find(p => p.id === item.id); if (!prod) return null; const tab = prod.precos[mercado] || Object.values(prod.precos)[0] || {}; let marcaUsada = item.marca; let preco = item.marca === "Qualquer marca" ? Math.min(...prod.marcas.map(m => tab[m]).filter(v => typeof v === "number")) : (tab[item.marca] || Math.min(...Object.values(tab).filter(v => typeof v === "number"))); if (item.marca === "Qualquer marca") marcaUsada = prod.marcas.find(m => tab[m] === preco); const emPromo = (tab.promo || []).includes(marcaUsada);
-      const validoAte = (tab.validades || {})[marcaUsada] || null;
-      if (emPromo) promos++;
-      total += preco * item.qtd;
-      return { nome: prod.nome, marcaUsada, qtd: item.qtd, preco, sub: preco * item.qtd, emPromo, validoAte }; }).filter(Boolean); return { mercado, total, promos, itens }; }).sort((a, b) => a.total - b.total); }, [lista, ra, catalogo]);
-  const compraMista = useMemo(() => { const mercados = RAS_DF[ra] || []; if (!mercados.length || !lista.length) return { total: 0, itens: [] }; let total = 0; const itens = lista.map(item => { const prod = catalogo.find(p => p.id === item.id); if (!prod) return null; let best = null; mercados.forEach(mercado => { const tab = prod.precos[mercado] || Object.values(prod.precos)[0] || {}; let marcaUsada = item.marca; let preco = item.marca === "Qualquer marca" ? Math.min(...prod.marcas.map(m => tab[m]).filter(v => typeof v === "number")) : (tab[item.marca] || Math.min(...Object.values(tab).filter(v => typeof v === "number"))); if (item.marca === "Qualquer marca") marcaUsada = prod.marcas.find(m => tab[m] === preco); if (!best || preco < best.preco) {
-        const emPromo = (tab.promo || []).includes(marcaUsada);
-        const validoAte = (tab.validades || {})[marcaUsada] || null;
-        best = { nome: prod.nome, mercado, marcaUsada, qtd: item.qtd, preco, sub: preco * item.qtd, emPromo, validoAte };
-      } }); total += best.sub; return best; }).filter(Boolean); return { total, itens }; }, [lista, ra, catalogo]);
-  const melhor = ranking[0]; const pior = ranking[ranking.length - 1]; const economia = melhor && pior ? pior.total - melhor.total : 0; const economiaMista = melhor ? melhor.total - compraMista.total : 0;
-  const enviarWhatsApp = (misto = false) => { if (!melhor) return; let txt = `*Feira de Casa RCBL - ${ra}*\n\n`; if (misto) { txt += `*Compra Mista - Total: ${fmt(compraMista.total)}*\n\n`; compraMista.itens.forEach(it => { txt += `- ${it.qtd}x ${it.nome} (${it.marcaUsada}) -> *${it.mercado}*: ${fmt(it.sub)}\n`; }); } else { txt += `*${melhor.mercado} - Total: ${fmt(melhor.total)}*\n\n`; melhor.itens.forEach(it => { txt += `- ${it.qtd}x ${it.nome} (${it.marcaUsada}): ${fmt(it.sub)}\n`; }); } navigator.clipboard.writeText(txt); mostrarAviso("Lista copiada!"); };
+  const salvarPreco = (e) => { e.preventDefault(); const num = parseFloat(String(formPreco.valor).replace(",", ".")); if (!num || num <= 0) return; setCatalogo(prev => prev.map(p => { if (p.id !== formPreco.prodId) return p; const precos = { ...p.precos }; const tab = { ...(precos[formPreco.mercado] || {}) }; tab[formPreco.marca] = num; tab.fontes = { ...(tab.fontes || {}), [formPreco.marca]: "voce" }; tab.datas = { ...(tab.datas || {}), [formPreco.marca]: HOJE_ISO() }; if (tab.validades) { tab.validades = { ...tab.validades }; delete tab.validades[formPreco.marca]; } const promos = new Set(tab.promo || []); formPreco.promo ? promos.add(formPreco.marca) : promos.delete(formPreco.marca); tab.promo = [...promos]; precos[formPreco.mercado] = tab; return { ...p, precos }; })); const pObj = catalogo.find(x => x.id === formPreco.prodId); enviarOfertaNuvem({ prodId: formPreco.prodId, prodNome: pObj?.nome || "", categoria: pObj?.categoria || "Mercearia", marca: formPreco.marca, mercado: formPreco.mercado, preco: num, promo: formPreco.promo }); setFormPreco(prev => ({ ...prev, valor: "" })); mostrarAviso("Salvo neste celular. Validade: " + validade.split("-").reverse().join("/") + "!"); };
+  const salvarNovoProduto = (e) => { e.preventDefault(); const num = parseFloat(String(formNovo.valor).replace(",", ".")); const marcas = formNovo.marcasTxt.split(",").map(m => m.trim()).filter(Boolean); if (!formNovo.nome.trim() || !marcas.length || !num || num <= 0) return; const id = "prod_" + Date.now(); const precos = { [formNovo.mercado]: { [marcas[0]]: num, promo: formNovo.promo ? [marcas[0]] : [], fontes: { [marcas[0]]: "voce" }, datas: { [marcas[0]]: HOJE_ISO() } } }; setCatalogo(prev => [...prev, { id, categoria: formNovo.categoria, nome: formNovo.nome.trim(), marcas, precos }]); setFormNovo({ nome: "", categoria: "Mercearia", marcasTxt: "", mercado: formNovo.mercado, valor: "", promo: true }); mostrarAviso("Produto cadastrado neste celular. O preço vale só para " + formNovo.mercado + "."); };
+  const resetarDados = () => { localStorage.removeItem("rcbl_catalogo"); setCatalogo(sanearCatalogo(CATALOGO)); mostrarAviso("Catálogo restaurado."); };
+  const ranking = useMemo(() => (RAS_DF[ra] || []).map(mercado => {
+    let total = 0, promos = 0, faltam = 0, estimados = 0;
+    const itens = lista.map(item => {
+      const prod = catalogo.find(p => p.id === item.id); if (!prod) return null;
+      const r = melhorPrecoProduto(prod, mercado, item.marca);
+      if (!r) { faltam++; return { nome: prod.nome, marcaUsada: item.marca, qtd: item.qtd, preco: null, sub: 0, emPromo: false, validoAte: null, fonte: null, data: null }; }
+      if (r.emPromo) promos++; if (r.fonte === "referencia") estimados++;
+      total += r.preco * item.qtd;
+      return { nome: prod.nome, qtd: item.qtd, ...r, sub: r.preco * item.qtd };
+    }).filter(Boolean);
+    return { mercado, total, promos, itens, faltam, estimados, completo: faltam === 0 && itens.length > 0 };
+  }).sort((a, b) => (b.completo - a.completo) || (a.faltam - b.faltam) || (a.total - b.total)), [lista, ra, catalogo]);
+  const compraMista = useMemo(() => { const mercados = RAS_DF[ra] || []; if (!mercados.length || !lista.length) return { total: 0, itens: [], semPreco: [] }; let total = 0; const semPreco = []; const itens = lista.map(item => { const prod = catalogo.find(p => p.id === item.id); if (!prod) return null; let best = null; mercados.forEach(mercado => { const r = melhorPrecoProduto(prod, mercado, item.marca); if (r && (!best || r.preco < best.preco)) best = { nome: prod.nome, mercado, qtd: item.qtd, ...r, sub: r.preco * item.qtd }; }); if (!best) { semPreco.push(prod.nome); return null; } total += best.sub; return best; }).filter(Boolean); return { total, itens, semPreco }; }, [lista, ra, catalogo]);
+  const completos = ranking.filter(r => r.completo); const melhor = completos[0] || null; const pior = completos[completos.length - 1] || null; const economia = melhor && pior ? pior.total - melhor.total : 0; const economiaMista = melhor && compraMista.semPreco.length === 0 ? melhor.total - compraMista.total : 0;
+  const enviarWhatsApp = (misto = false) => { if (!melhor) return; const tag = (it) => it.fonte === "referencia" ? " (estimado)" : ""; let txt = `*Feira de Casa RCBL - ${ra}*\n\n`; let temEstimado = false; if (misto) { txt += `*Compra Mista - Total: ${fmt(compraMista.total)}*\n\n`; compraMista.itens.forEach(it => { if (it.fonte === "referencia") temEstimado = true; txt += `- ${it.qtd}x ${it.nome} (${it.marcaUsada}) -> *${it.mercado}*: ${fmt(it.sub)}${tag(it)}\n`; }); } else { txt += `*${melhor.mercado} - Total: ${fmt(melhor.total)}*\n\n`; melhor.itens.forEach(it => { if (it.fonte === "referencia") temEstimado = true; txt += `- ${it.qtd}x ${it.nome} (${it.marcaUsada}): ${fmt(it.sub)}${tag(it)}\n`; }); } if (temEstimado) txt += `\n_Preços marcados como estimado não foram confirmados recentemente._\n`; navigator.clipboard.writeText(txt); mostrarAviso("Lista copiada!"); };
   const prodSelecionado = catalogo.find(p => p.id === formPreco.prodId) || catalogo[0];
 
   const [abaNav, setAbaNav] = useState("inicio"); const [modalRadar, setModalRadar] = useState(false); const [modalOfertas, setModalOfertas] = useState(false); const [modalMercados, setModalMercados] = useState(false); const [modalComparar, setModalComparar] = useState(false); const [verDestaque, setVerDestaque] = useState(true); const [verCatSuspensa, setVerCatSuspensa] = useState(false); const [catSuspensa, setCatSuspensa] = useState("Todas"); const [prodCompId, setProdCompId] = useState("arroz");
@@ -300,13 +356,13 @@ function App() {
         const idx = base.findIndex(p => p.id === pid || normTxt(p.nome) === normTxt(h.nome));
         if (idx > -1) {
           const p = { ...base[idx], precos: { ...base[idx].precos } };
-          const tab = { ...(p.precos[mk] || {}), [mc]: Number(h.preco) };
+          const tab0 = p.precos[mk] || {}; const tab = { ...tab0, [mc]: Number(h.preco), fontes: { ...(tab0.fontes || {}), [mc]: "voce" }, datas: { ...(tab0.datas || {}), [mc]: h.data || HOJE_ISO() } };
           if (!p.marcas.includes(mc)) p.marcas = [...p.marcas, mc];
           p.precos[mk] = tab; base[idx] = p;
         } else {
           const n = h.nome.toLowerCase();
           const cat = /vinho|cerveja|refri|suco|agua|energetico/.test(n) ? "Bebidas" : /carne|frango|bife|costela|peixe|linguica|piramutaba/.test(n) ? "Carnes" : /sabao|detergente|amaciante|agua sanitaria|desinfetante/.test(n) ? "Limpeza" : /queijo|leite|manteiga|iogurte|requeijao/.test(n) ? "Laticínios" : /banana|tomate|batata|cebola|maca|manga|mamao/.test(n) ? "Hortifrúti" : "Mercearia";
-          base.push({ id: pid, categoria: cat, nome: h.nome, marcas: [mc], precos: { [mk]: { [mc]: Number(h.preco), promo: [mc] } } });
+          base.push({ id: pid, categoria: cat, nome: h.nome, marcas: [mc], precos: { [mk]: { [mc]: Number(h.preco), promo: [mc], fontes: { [mc]: "voce" }, datas: { [mc]: h.data || HOJE_ISO() } } } });
         }
       });
       return base;
@@ -337,7 +393,7 @@ function App() {
       (RAS_DF[ra] || []).forEach(mk => {
         const tab = prod.precos[mk] || {};
         prod.marcas.forEach(mc => {
-          const precoAtual = tab[mc];
+          const lp = lerPrecoMarca(prod, mk, mc); const precoAtual = lp && lp.fonte !== "referencia" ? lp.preco : undefined;
           const isPromo = (tab.promo || []).includes(mc);
           if (typeof precoAtual === "number" && precoAtual < hist.valor - 0.05) {
             const econ = +(hist.valor - precoAtual).toFixed(2);
@@ -355,9 +411,8 @@ function App() {
     }
   }, [catalogo, historicoEncartes, ra]);
   const ofertasDestaque = useMemo(() => catalogo.map(p => {
-    let menor = Infinity, promo = false, melhorMercado = "";
-    const mksBusca = [...new Set([...(RAS_DF[ra] || []), ...Object.keys(p.precos || {})])]; mksBusca.forEach(mk => { const t = p.precos[mk] || {}; p.marcas.forEach(m => { if (typeof t[m] === "number" && t[m] < menor) { menor = t[m]; melhorMercado = mk; promo = (t.promo || []).includes(m); } }); });
-    const isReal = (RAS_DF[ra] || []).some(mk => p.marcas.some(m => (p.precos[mk]?.validades || {})[m]));
+    let menor = Infinity, promo = false, melhorMercado = "", isReal = false;
+    const mksBusca = [...new Set([...(RAS_DF[ra] || []), ...Object.keys(p.precos || {})])]; mksBusca.forEach(mk => { p.marcas.forEach(m => { const r = lerPrecoMarca(p, mk, m); if (r && r.preco < menor) { menor = r.preco; melhorMercado = mk; promo = r.emPromo; isReal = r.fonte !== "referencia"; } }); });
     return { ...p, menorPreco: menor === Infinity ? null : menor, emPromo: promo, isReal, melhorMercado };
   }).filter(x => x.menorPreco !== null).sort((a, b) => (b.isReal - a.isReal) || (b.emPromo - a.emPromo) || (a.menorPreco - b.menorPreco)), [catalogo, ra]);
 
@@ -395,7 +450,7 @@ function App() {
           </div>
         </div>
       </div>
-      {modalComparar && (() => { const pComp = catalogo.find(x => x.id === prodCompId) || catalogo[0]; const rows = (RAS_DF[ra] || []).map(mk => { const t = pComp?.precos[mk] || {}; let minV = Infinity, mcMin = ""; (pComp?.marcas || []).forEach(m => { if (t[m] && t[m] < minV) { minV = t[m]; mcMin = m; } }); return { mk, minV: minV === Infinity ? null : minV, mcMin }; }).filter(r => r.minV !== null).sort((a, b) => a.minV - b.minV); return (<div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50" onClick={() => setModalComparar(false)}><div className="bg-white rounded-2xl p-4 max-w-md w-full text-slate-800 space-y-3 shadow-2xl max-h-[85vh] overflow-y-auto" onClick={e => e.stopPropagation()}><div className="flex justify-between items-center border-b pb-2"><h3 className="font-black text-base text-emerald-900">📈 Comparar Preços • {ra}</h3><button onClick={() => setModalComparar(false)} className="bg-slate-100 text-slate-600 font-bold text-xs px-2.5 py-1 rounded-lg">✕</button></div><select value={prodCompId} onChange={e => setProdCompId(e.target.value)} className="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold">{catalogo.map(p => <option key={p.id} value={p.id}>{p.nome}</option>)}</select><div className="space-y-2">{rows.map((r, i) => (<div key={r.mk} className={`flex items-center justify-between p-2.5 rounded-xl border ${i === 0 ? "bg-emerald-50 border-emerald-400" : "bg-slate-50"}`}><div><p className="font-extrabold text-xs">{i === 0 ? "🏆 " : ""}{r.mk}</p><p className="text-[11px] text-slate-500">Marca: {r.mcMin}</p></div><span className="font-black text-sm text-emerald-800">{fmt(r.minV)}</span></div>))}</div><div className="flex gap-2"><button onClick={() => { addItem(pComp.id); setModalComparar(false); setAbaNav("lista"); }} className="flex-1 bg-amber-400 text-emerald-950 font-extrabold py-2 rounded-xl text-xs">+ Adicionar à Lista</button><button onClick={() => setModalComparar(false)} className="bg-slate-200 text-slate-700 font-bold px-4 py-2 rounded-xl text-xs">Fechar</button></div></div></div>); })()}
+      {modalComparar && (() => { const pComp = catalogo.find(x => x.id === prodCompId) || catalogo[0]; const rows = (RAS_DF[ra] || []).map(mk => { let minV = Infinity, mcMin = "", fonte = null, data = null; (pComp?.marcas || []).forEach(m => { const r = lerPrecoMarca(pComp, mk, m); if (r && r.preco < minV) { minV = r.preco; mcMin = m; fonte = r.fonte; data = r.data; } }); return { mk, minV: minV === Infinity ? null : minV, mcMin, fonte, data }; }).filter(r => r.minV !== null).sort((a, b) => a.minV - b.minV); return (<div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50" onClick={() => setModalComparar(false)}><div className="bg-white rounded-2xl p-4 max-w-md w-full text-slate-800 space-y-3 shadow-2xl max-h-[85vh] overflow-y-auto" onClick={e => e.stopPropagation()}><div className="flex justify-between items-center border-b pb-2"><h3 className="font-black text-base text-emerald-900">📈 Comparar Preços • {ra}</h3><button onClick={() => setModalComparar(false)} className="bg-slate-100 text-slate-600 font-bold text-xs px-2.5 py-1 rounded-lg">✕</button></div><select value={prodCompId} onChange={e => setProdCompId(e.target.value)} className="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold">{catalogo.map(p => <option key={p.id} value={p.id}>{p.nome}</option>)}</select><div className="space-y-2">{rows.map((r, i) => (<div key={r.mk} className={`flex items-center justify-between p-2.5 rounded-xl border ${i === 0 ? "bg-emerald-50 border-emerald-400" : "bg-slate-50"}`}><div><p className="font-extrabold text-xs">{i === 0 ? "🏆 " : ""}{r.mk}</p><p className="text-[11px] text-slate-500">Marca: {r.mcMin} • {r.fonte === "referencia" ? "estimado" : "confirmado"}{r.data ? " • " + r.data.split("-").reverse().join("/") : ""}</p></div><span className="font-black text-sm text-emerald-800">{fmt(r.minV)}</span></div>))}</div><div className="flex gap-2"><button onClick={() => { addItem(pComp.id); setModalComparar(false); setAbaNav("lista"); }} className="flex-1 bg-amber-400 text-emerald-950 font-extrabold py-2 rounded-xl text-xs">+ Adicionar à Lista</button><button onClick={() => setModalComparar(false)} className="bg-slate-200 text-slate-700 font-bold px-4 py-2 rounded-xl text-xs">Fechar</button></div></div></div>); })()}
       {alertaMelhorOferta && <div className="fixed inset-0 bg-black/65 flex items-center justify-center p-4 z-50" onClick={() => setAlertaMelhorOferta(null)}><div className="bg-white rounded-2xl p-5 max-w-sm w-full text-slate-800 space-y-3 shadow-2xl border-2 border-amber-400 animate-bounce-once" onClick={e => e.stopPropagation()}>
         <div className="flex justify-between items-start">
           <span className="bg-amber-400 text-emerald-950 text-[11px] font-black px-2.5 py-1 rounded-full">🔔 MELHOR OFERTA DETECTADA!</span>
@@ -517,7 +572,7 @@ function App() {
                 <div key={prod.id} className="bg-white p-2.5 rounded-xl border border-slate-200/70 shadow-sm flex flex-col justify-between text-center">
                   <div onClick={() => { setProdCompId(prod.id); setModalComparar(true); }} className="cursor-pointer">
                     <FotoProduto prod={prod} icone={iconeProduto(prod.categoria, prod.nome)} />
-                    {prod.isReal && <span className="inline-block bg-emerald-100 text-emerald-800 text-[9px] font-black px-1.5 py-0.5 rounded-full mb-0.5">🟢 REAL</span>}
+                    {prod.isReal ? <span className="inline-block bg-emerald-100 text-emerald-800 text-[9px] font-black px-1.5 py-0.5 rounded-full mb-0.5">🟢 CONFIRMADO</span> : <span className="inline-block bg-amber-100 text-amber-800 text-[9px] font-black px-1.5 py-0.5 rounded-full mb-0.5">🟡 ESTIMADO</span>}
                     <p className="font-bold text-xs text-slate-800 line-clamp-1">{prod.nome}</p>
                     <p className="font-black text-sm text-emerald-800 mt-0.5">{fmt(prod.menorPreco)}</p>
                     {prod.melhorMercado && <p className="text-[10px] text-slate-500 font-semibold truncate">🏪 {prod.melhorMercado}</p>}
@@ -574,18 +629,19 @@ function App() {
             {lista.length > 0 && (() => { const pegos = lista.filter(x => x.pego).length; const pct = Math.round((pegos / lista.length) * 100); return (<div className="bg-slate-50 p-2.5 rounded-xl border space-y-1.5"><div className="flex justify-between items-center text-xs"><span className="font-bold text-slate-700">🛒 <span id="secao-itens-lista"></span>No carrinho: {pegos}/{lista.length} ({pct}%)</span>{pegos > 0 && <button onClick={() => setOcultarPegos(!ocultarPegos)} className="text-[11px] font-extrabold text-emerald-700 underline">{ocultarPegos ? "Mostrar pegos" : "Ocultar pegos"}</button>}</div><div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden"><div className="h-full bg-emerald-600 transition-all" style={{ width: pct + "%" }}></div></div></div>); })()}
             {lista.length === 0 ? <div className="text-center py-5 bg-slate-50 rounded-xl space-y-2"><p className="text-xs font-bold text-slate-500">Busque ou toque nos itens acima para montar sua lista</p>{Object.entries(listasSalvas).map(([nome, its]) => <div key={nome} className="flex gap-1.5"><button onClick={() => carregarFavorita(nome)} className="flex-1 bg-amber-400 text-amber-950 font-extrabold text-xs py-2 px-3 rounded-xl text-left">📂 {nome} ({its.length})</button><button onClick={() => excluirFavorita(nome)} className="bg-rose-100 text-rose-700 font-bold px-3 rounded-xl">✕</button></div>)}</div> : <div className="space-y-2">{lista.map((item, idx) => { if (ocultarPegos && item.pego) return null; const prod = catalogo.find(p => p.id === item.id); if (!prod) return null; return (<div key={idx} className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 ${item.pego ? "bg-emerald-50 opacity-75" : "bg-slate-50"}`}><input type="checkbox" checked={!!item.pego} onChange={() => togglePego(idx)} className="w-5 h-5 accent-emerald-700 shrink-0" /><div className="min-w-0 flex-1"><p className={`font-semibold text-sm truncate ${item.pego ? "line-through text-slate-500" : ""}`}>{prod.nome}</p><select value={item.marca} onChange={e => mudarMarca(idx, e.target.value)} className="mt-1 w-full text-xs bg-white border rounded px-2 py-1"><option value="Qualquer marca">Qualquer marca (Menor)</option>{prod.marcas.map(m => { const inf = infoMarcaRA(prod, m); return <option key={m} value={m}>{m}{inf.min ? ` — ${fmt(inf.min)}` : ""}</option>; })}</select></div><div className="flex items-center gap-1.5 shrink-0"><button onClick={() => mudarQtd(idx, -1)} className="w-7 h-7 bg-white border rounded font-bold">-</button><span className="font-bold text-sm w-4 text-center">{item.qtd}</span><button onClick={() => mudarQtd(idx, 1)} className="w-7 h-7 bg-emerald-600 text-white rounded font-bold">+</button><button onClick={() => setLista(prev => prev.filter((_, i) => i !== idx))} className="px-1">🗑️</button></div></div>); })}</div>}
           </div>
-          {lista.length > 0 && melhor && (
+          {lista.length > 0 && (
             <div ref={resumoRef} className="space-y-3">
-              <div className="bg-emerald-700 text-white p-4 rounded-2xl shadow-md">
+              {!melhor && <div className="bg-amber-50 border border-amber-300 text-amber-900 p-4 rounded-2xl text-sm"><p className="font-extrabold">Ainda não dá para comparar</p><p className="text-xs mt-1">Nenhum mercado de {ra} tem preço para todos os itens da sua lista. Abra o ranking abaixo para ver o que falta em cada um.</p></div>}
+              {melhor && <div className="bg-emerald-700 text-white p-4 rounded-2xl shadow-md">
                 <div className="flex justify-between items-center mb-1"><span className="text-xs uppercase font-bold text-emerald-200">Melhor em {ra}</span>{economia > 0 && <span className="bg-amber-400 text-emerald-950 text-xs font-extrabold px-2 py-0.5 rounded-full">Economia {fmt(economia)}</span>}</div>
                 <h3 className="text-xl font-black">{melhor.mercado}</h3>
                 <div className="flex justify-between items-end mt-1">
-                  <div><p className="text-2xl font-extrabold text-amber-300">{fmt(melhor.total)}</p><p className="text-xs text-emerald-100">{melhor.promos} oferta(s)</p></div>
+                  <div><p className="text-2xl font-extrabold text-amber-300">{fmt(melhor.total)}</p><p className="text-xs text-emerald-100">{melhor.promos} oferta(s)</p>{melhor.estimados > 0 && <p className="text-[11px] text-amber-200 font-bold">⚠️ {melhor.estimados} preço(s) estimado(s), sem confirmação recente</p>}</div>
                   <div className="flex gap-1.5"><a href={urlRota(melhor.mercado)} target="_blank" rel="noopener noreferrer" className="bg-amber-400 text-emerald-950 text-xs font-extrabold px-3 py-1.5 rounded-lg">📍 Rota</a><button onClick={() => enviarWhatsApp(false)} className="bg-white text-emerald-800 text-xs font-bold px-3 py-1.5 rounded-lg">Copiar</button></div>
                 </div>
-              </div>
-              {economiaMista > 0.05 && <div className="bg-amber-50 border border-amber-300 p-3 rounded-2xl"><div className="flex justify-between items-center"><div><p className="text-xs font-extrabold text-amber-800">CAÇADOR DE OFERTAS</p><p className="text-xs">Dividindo: <b>{fmt(compraMista.total)}</b> (-{fmt(economiaMista)})</p></div><button onClick={() => setVerMista(!verMista)} className="text-xs bg-amber-400 font-bold px-2.5 py-1.5 rounded-lg">{verMista ? "Ocultar" : "Ver"}</button></div>{verMista && <div className="mt-2 pt-2 border-t border-amber-200 space-y-1 text-xs">{compraMista.itens.map((it, i) => <div key={i} className="flex justify-between"><span className="truncate">{it.qtd}x {it.nome} ({it.marcaUsada})</span><span><b>{it.mercado}</b>: {fmt(it.sub)}</span></div>)}<button onClick={() => enviarWhatsApp(true)} className="mt-2 bg-emerald-700 text-white font-bold px-3 py-1 rounded-lg">Copiar Mista</button></div>}</div>}
-              <div className="bg-white p-4 rounded-2xl shadow-sm border space-y-2"><h3 className="font-bold text-sm">Ranking ({ra})</h3>{ranking.map((r, pos) => (<div key={r.mercado} className={`border rounded-xl ${pos === 0 ? "border-emerald-500 bg-emerald-50/30" : ""}`}><button onClick={() => setAberto(aberto === r.mercado ? null : r.mercado)} className="w-full p-3 flex justify-between items-center text-left"><span className="font-bold text-sm">#{pos + 1} {r.mercado}</span><span className="font-extrabold text-sm">{fmt(r.total)}</span></button>{aberto === r.mercado && <div className="px-3 pb-3 pt-2 border-t text-xs space-y-1">{r.itens.map((it, i) => <div key={i} className="flex justify-between"><span>{it.qtd}x {it.nome} ({it.marcaUsada})</span><span className="font-bold">{fmt(it.sub)}</span></div>)}</div>}</div>))}</div>
+              </div>}
+              {melhor && economiaMista > 0.05 && <div className="bg-amber-50 border border-amber-300 p-3 rounded-2xl"><div className="flex justify-between items-center"><div><p className="text-xs font-extrabold text-amber-800">CAÇADOR DE OFERTAS</p><p className="text-xs">Dividindo: <b>{fmt(compraMista.total)}</b> (-{fmt(economiaMista)})</p></div><button onClick={() => setVerMista(!verMista)} className="text-xs bg-amber-400 font-bold px-2.5 py-1.5 rounded-lg">{verMista ? "Ocultar" : "Ver"}</button></div>{verMista && <div className="mt-2 pt-2 border-t border-amber-200 space-y-1 text-xs">{compraMista.itens.map((it, i) => <div key={i} className="flex justify-between"><span className="truncate">{it.qtd}x {it.nome} ({it.marcaUsada})</span><span><b>{it.mercado}</b>: {fmt(it.sub)}</span></div>)}<button onClick={() => enviarWhatsApp(true)} className="mt-2 bg-emerald-700 text-white font-bold px-3 py-1 rounded-lg">Copiar Mista</button></div>}</div>}
+              <div className="bg-white p-4 rounded-2xl shadow-sm border space-y-2"><h3 className="font-bold text-sm">Ranking ({ra})</h3>{ranking.map((r, pos) => (<div key={r.mercado} className={`border rounded-xl ${r === melhor ? "border-emerald-500 bg-emerald-50/30" : ""}`}><button onClick={() => setAberto(aberto === r.mercado ? null : r.mercado)} className="w-full p-3 flex justify-between items-center text-left"><span className="font-bold text-sm">#{pos + 1} {r.mercado}</span><span className="font-extrabold text-sm">{r.completo ? fmt(r.total) : <span className="text-xs text-amber-700">faltam {r.faltam} preço(s)</span>}</span></button>{aberto === r.mercado && <div className="px-3 pb-3 pt-2 border-t text-xs space-y-1">{r.itens.map((it, i) => <div key={i} className="flex justify-between"><span>{it.qtd}x {it.nome} ({it.marcaUsada})</span>{it.preco === null ? <span className="font-bold text-amber-700">sem preço</span> : <span className="font-bold text-right">{fmt(it.sub)}<span className="block text-[10px] font-semibold text-slate-400">{it.fonte === "referencia" ? "estimado" : "confirmado"}{it.data ? " • " + it.data.split("-").reverse().join("/") : ""}</span></span>}</div>)}</div>}</div>))}</div>
             </div>
           )}
         </div>
