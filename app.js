@@ -101,7 +101,7 @@ function App() {
     setCatalogo(prev => {
       let base = [...prev];
       listaNuvem.forEach(of => {
-        const idx = base.findIndex(p => p.id === of.produto_id || (of.produto_nome && normTxt(p.nome) === normTxt(of.produto_nome)));
+        const nOf = normTxt(of.produto_nome || ""); const mapBase = of.produto_id.startsWith("enc_") ? (/arroz.*5\s*kg/.test(nOf) ? "arroz" : /feijao.*carioca.*1\s*kg/.test(nOf) ? "feijao" : /feijao.*preto.*1\s*kg/.test(nOf) ? "feijao_preto" : /cafe.*500\s*g/.test(nOf) ? "cafe" : /oleo.*900\s*ml/.test(nOf) ? "oleo" : /acucar.*5\s*kg/.test(nOf) ? "acucar" : /leite.*(integral|uht).*1\s*l/.test(nOf) ? "leite" : "") : ""; const idx = base.findIndex(p => p.id === of.produto_id || (mapBase && p.id === mapBase) || (of.produto_nome && normTxt(p.nome) === nOf));
         if (idx > -1) {
           const p = { ...base[idx], precos: { ...base[idx].precos } };
           const tab = { ...(p.precos[of.mercado] || {}) }; if (of.marca && !p.marcas.includes(of.marca)) p.marcas = [...p.marcas, of.marca];
@@ -131,7 +131,7 @@ function App() {
     const hoje = new Date().toISOString().split("T")[0];
     sb.from("ofertas").select("*").order("criado_em", { ascending: false }).limit(300)
       .then(({ data, error }) => {
-        if (!error) { setNuvemOk(true); aplicarOfertasNuvem((data || []).filter(o => !o.valido_ate || o.valido_ate >= hoje)); }
+        if (!error) { setNuvemOk(true); aplicarOfertasNuvem((data || []).map(o => ({ ...o, em_promo: Boolean(o.em_promo && (!o.valido_ate || o.valido_ate >= hoje)) }))); }
       });
   }, []);
 
