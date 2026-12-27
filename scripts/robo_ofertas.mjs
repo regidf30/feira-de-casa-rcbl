@@ -84,13 +84,13 @@ async function extrairMidiasDaPagina(fonte) {
   try {
     const resp = await fetchTimeout(fonte.url);
     if (resp.ok) {
-      const html = await resp.text();
+      var html = await resp.text();
       console.log(`${fonte.mercado}: página respondeu HTTP ${resp.status} com ${html.length} caracteres`);
       midias.push(...[...html.matchAll(/https?:\/\/[^"'\s>]+\.(?:jpg|jpeg|png|webp|pdf)(?:\?[^"'\s>]*)?/gi)].map(m => m[0]));
     } else R(fonte.mercado).aviso = `página respondeu HTTP ${resp.status}`;
   } catch (e) { R(fonte.mercado).aviso = `página não abriu (${e.message})`; }
   if (R(fonte.mercado).aviso) console.log(`Aviso ${fonte.mercado}: ${R(fonte.mercado).aviso}`);
-  return [...new Set(midias)].filter(u => !NAO_ENCARTE.test(u)).filter(u => /oferta|encarte|folheto|tabloide|jornal|promo|df|brasilia|ceilandia|taguatinga|uploads|media|assets/i.test(u)).slice(0, 6);
+  const s3Fort = [...(html || "").matchAll(/https:\/\/osuper-ecommerce-fortatacadista[^"'\s>]+campanha[^"'\s>]+/gi)].map(m => m[0]); const imgBr = [...(html || "").matchAll(/url=([^&"'\s>]+)/gi)].map(m => { try { return decodeURIComponent(m[1]); } catch { return ""; } }).filter(u => /atacadao|encarte|tabloide/i.test(u)); return [...new Set([...s3Fort, ...imgBr, ...midias])].filter(u => !NAO_ENCARTE.test(u) && !/1200x630|compactada/i.test(u)).filter(u => /campanha|oferta|encarte|folheto|tabloide|jornal|promo|df|brasilia|ceilandia|taguatinga|uploads|media|assets/i.test(u)).slice(0, 8);
 }
 
 async function chamarGemini(apiUrl, body) {
@@ -130,7 +130,7 @@ async function analisarMidiaComGemini(midiaUrl, mercado) {
 
   const hoje = new Date().toISOString().split("T")[0];
   const padraoValidade = new Date(Date.now() + 3 * 86400000).toISOString().split("T")[0];
-  const prompt = `Analise este encarte de supermercado (${mercado}, Distrito Federal). Hoje é ${hoje}. Se não for encarte/oferta de supermercado, retorne []. Extraia TODOS os produtos equivalentes (mesmo tipo e peso aproximado) a este catálogo: ${JSON.stringify(CATALOGO_REF)}. Formato JSON: [{"produto_id":"id","marca":"marca","preco":12.99,"valido_ate":"YYYY-MM-DD"}]. Leia a validade no rodapé; se não houver, use "${padraoValidade}".`;
+  const prompt = `Analise este encarte de supermercado (${mercado}, Distrito Federal). Hoje é ${hoje}. Se não for encarte/oferta de supermercado, retorne []. Extraia TODOS os produtos em oferta visíveis no encarte. Se equivaler a algum item de ${JSON.stringify(CATALOGO_REF.map(c=>({id:c.id,nome:c.nome})))}, use o mesmo produto_id; senão, deixe produto_id vazio "". Formato JSON: [{"produto_id":"","produto_nome":"Nome completo e peso","categoria":"Mercearia","marca":"Marca","preco":12.99,"valido_ate":"YYYY-MM-DD"}]. Leia a validade no rodapé; se não houver, use "${padraoValidade}".`;
 
   const hostGoogle = ["generativelanguage", "googleapis", "com"].join(".");
   const apiUrl = `https://${hostGoogle}/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${GEMINI_KEY}`;
@@ -151,9 +151,7 @@ async function analisarMidiaComGemini(midiaUrl, mercado) {
 async function salvarNoSupabase(itens, mercado) {
   const hojeStr = new Date().toISOString().split("T")[0];
   for (const it of itens) {
-    const ref = CATALOGO_REF.find(c => c.id === it.produto_id);
-    if (!ref || !it.preco || Number(it.preco) <= 0 || (it.valido_ate && it.valido_ate < hojeStr)) continue;
-    const payload = { produto_id: ref.id, produto_nome: ref.nome, categoria: ref.categoria, marca: it.marca || ref.marcas[0], mercado, preco: Number(it.preco), valido_ate: it.valido_ate, em_promo: true };
+    const ref = CATALOGO_REF.find(c => c.id === it.produto_id); const nomeFinal = ref ? ref.nome : String(it.produto_nome || "").trim(); const pidFinal = ref ? ref.id : ("enc_" + nomeFinal.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 42)); if (!nomeFinal || !it.preco || Number(it.preco) <= 0 || (it.valido_ate && it.valido_ate < hojeStr)) continue; const payload = { produto_id: pidFinal, produto_nome: nomeFinal, categoria: ref ? ref.categoria : (it.categoria || "Mercearia"), marca: String(it.marca || (ref ? ref.marcas[0] : "Diversos")).trim(), mercado, preco: Number(it.preco), valido_ate: it.valido_ate, em_promo: true };
     const res = await fetchTimeout(`${SB_URL}/rest/v1/ofertas?on_conflict=produto_id,marca,mercado`, {
       method: "POST",
       headers: { "User-Agent": UA_ROBO, apikey: SB_KEY, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" },

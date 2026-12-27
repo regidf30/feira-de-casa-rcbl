@@ -129,7 +129,7 @@ function App() {
 
   useEffect(() => {
     const hoje = new Date().toISOString().split("T")[0];
-    sb.from("ofertas").select("*").order("criado_em", { ascending: false }).limit(300)
+    sb.from("ofertas").select("*").order("criado_em", { ascending: false }).limit(1000)
       .then(({ data, error }) => {
         if (!error) { setNuvemOk(true); aplicarOfertasNuvem((data || []).map(o => ({ ...o, em_promo: Boolean(o.em_promo && (!o.valido_ate || o.valido_ate >= hoje)) }))); }
       });
