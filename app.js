@@ -30,11 +30,11 @@ function lerPrecoMarca(prod, mercado, marca) {
   const tab = prod && prod.precos && prod.precos[mercado];
   if (!tab || typeof tab[marca] !== "number") return null;
   const val = (tab.validades || {})[marca];
-  if (val && val < HOJE_ISO()) return null;
+  // Mantem ultimo preco real mesmo apos validade
   let fonte = (tab.fontes || {})[marca] || (val ? "nuvem" : "referencia");
   const dataPreco = (tab.datas || {})[marca] || null;
   if (fonte === "voce") { const idade = idadeDias(dataPreco); if (idade !== null) { if (idade > 60) return null; if (idade > 14) fonte = "antigo"; } }
-  return { preco: tab[marca], marcaUsada: marca, fonte, data: dataPreco, validoAte: val || null, emPromo: (tab.promo || []).includes(marca) };
+  return { preco: tab[marca], marcaUsada: marca, fonte, data: dataPreco, validoAte: val || null, emPromo: (tab.promo || []).includes(marca) && (!val || val >= HOJE_ISO()) };
 }
 function melhorPrecoProduto(prod, mercado, marcaPedida) {
   if (marcaPedida !== "Qualquer marca") return lerPrecoMarca(prod, mercado, marcaPedida);
