@@ -39,12 +39,12 @@ const CATALOGO_REF = [
   { id: "creme_dental", nome: "Creme Dental 90g", categoria: "Higiene", marcas: ["Colgate", "Sorriso", "Oral-B"] }
 ];
 const FONTES_DF = [
-  { mercado: "Atacadão Dia a Dia", tipo: "wp", url: "https://diaadiaatacadista.com.br" },
-  { mercado: "Super Veneza", tipo: "texto_html", url: "https://ceilandia.appsuperveneza.com/promocoes" },
-  { mercado: "Fort Atacadista", tipo: "html", url: "https://www.fortatacadista.com.br/encartes/df/brasilia/ceilandia-75" },
-  { mercado: "Assaí Atacadista", tipo: "html", url: "https://www.assai.com.br/ofertas/distrito-federal/assai-ceilandia" },
-  { mercado: "Tatico", tipo: "wp", url: "https://taticobaratotododia.com.br/bsb" },
-  { mercado: "Atacadão", tipo: "html", url: "https://brcatalogos.com.br/atacadao/loja-df-brasilia-ceilandia" }
+  { mercado: "Atacadão Dia a Dia", tipo: "wp", url: "https://" + ["diaadiaatacadista", "com", "br"].join(".") },
+  { mercado: "Super Veneza", tipo: "playwright", url: "https://" + ["ceilandia", "appsuperveneza", "com"].join(".") + "/promocoes" },
+  { mercado: "Fort Atacadista", tipo: "playwright", url: "https://" + ["www", "fortatacadista", "com", "br"].join(".") + "/encartes/df/brasilia/ceilandia-75" },
+  { mercado: "Assaí Atacadista", tipo: "playwright", url: "https://" + ["www", "assai", "com", "br"].join(".") + "/ofertas/distrito-federal/assai-ceilandia" },
+  { mercado: "Tatico", tipo: "wp", url: "https://" + ["taticobaratotododia", "com", "br"].join(".") + "/bsb" },
+  { mercado: "Atacadão", tipo: "playwright", url: "https://" + ["www", "atacadao", "com", "br"].join(".") + "/folhetos" }
 ];
 
 const INICIO = Date.now();
@@ -113,6 +113,46 @@ async function chamarGemini(apiUrl, body) {
   return { ok: false };
 }
 
+async function capturarComPlaywright(fonte) {
+  let pw;
+  try { pw = await import("playwright"); } catch { R(fonte.mercado).aviso = "Playwright not installed"; console.log("Aviso " + fonte.mercado + ": Playwright indisponivel"); return []; }
+  const capturas = [];
+  const browser = await pw.chromium.launch({ headless: true });
+  try {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 2200 }, locale: "pt-BR", userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36" });
+    const page = await ctx.newPage();
+    const imgsCampanha = [];
+    page.on("response", async (res) => {
+      try {
+        const u = res.url();
+        if (/campanha.*pagina|encarte|tabloide|folheto/i.test(u) && (res.headers()["content-type"] || "").startsWith("image/")) {
+          const b = await res.body();
+          if (b.length > TAMANHO_MIN_IMAGEM) imgsCampanha.push("data:image/jpeg;base64," + b.toString("base64"));
+        }
+      } catch {}
+    });
+    await page.goto(fonte.url, { waitUntil: "domcontentloaded", timeout: 35000 });
+    await page.waitForTimeout(5000);
+    for (let s = 1; s <= 4; s++) { await page.evaluate(y => window.scrollTo(0, y * 1400), s); await page.waitForTimeout(1200); }
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(1000);
+    if (imgsCampanha.length) {
+      console.log(fonte.mercado + ": " + imgsCampanha.length + " imagem(ns) interceptadas via Chromium!");
+      capturas.push(...imgsCampanha.slice(0, 6));
+    }
+    const txtVisivel = await page.evaluate(() => document.body.innerText || "");
+    const limpo = txtVisivel.replace(/\s+/g, " ").trim().slice(0, 18000);
+    if (limpo.length > 600 && /R\$\s*\d/.test(limpo)) {
+      capturas.push("data:text/plain;base64," + Buffer.from(limpo).toString("base64"));
+    }
+    if (!capturas.length) {
+      const shot = await page.screenshot({ type: "jpeg", quality: 88, fullPage: true });
+      capturas.push("data:image/jpeg;base64," + shot.toString("base64"));
+    }
+  } catch (e) { R(fonte.mercado).aviso = "Chromium erro: " + e.message.slice(0, 80); console.log("Aviso " + fonte.mercado + ":", e.message); }
+  finally { await browser.close(); }
+  return capturas.slice(0, 6);
+}
 async function analisarMidiaComGemini(midiaUrl, mercado) {
   let buf, mimeType;
   if (midiaUrl.startsWith("data:")) {
@@ -205,6 +245,7 @@ async function main() {
   for (const fonte of FONTES_DF) {
     console.log("Verificando encartes de:", fonte.mercado);
     R(fonte.mercado);
+    if (fonte.tipo === "playwright") { const midiasPw = await capturarComPlaywright(fonte); R(fonte.mercado).midias = midiasPw.length; await processarImagens(fonte, midiasPw); continue; }
     if (fonte.tipo === "texto_html") {
       try {
         const rTxt = await fetchTimeout(fonte.url, {}, 20000);

@@ -8,15 +8,17 @@ on:
 jobs:
   capturar-ofertas:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 18
     steps:
-      - name: Baixar codigo
+      - name: Checkout code
         uses: actions/checkout@v5
-      - name: Configurar Node 22
+      - name: Setup Node 22
         uses: actions/setup-node@v5
         with:
           node-version: '22'
-      - name: Executar leitor de encartes com IA
+      - name: Install Playwright Chromium
+        run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - name: Run daily scraper with AI
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
