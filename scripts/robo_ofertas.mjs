@@ -119,24 +119,25 @@ async function capturarComPlaywright(fonte) {
   const capturas = [];
   const browser = await pw.chromium.launch({ headless: true });
   try {
-    const ctx = await browser.newContext({ viewport: { width: 1366, height: 1600 }, locale: "pt-BR", userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36" });
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 1800 }, locale: "pt-BR", userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36" });
     const page = await ctx.newPage();
     const imgsHd = [];
     page.on("response", async (res) => {
       try {
         const u = res.url();
         const ct = res.headers()["content-type"] || "";
-        if (/campanha|encarte|tabloide|folheto|jornal|oferta/i.test(u) && ct.startsWith("image/") && !/0x330|1200x630|logo|icon|banner-passai|sol-/i.test(u)) {
+        if (/campanha|encarte|tabloide|folheto|jornal|oferta/i.test(u) && ct.startsWith("image/") && !/1200x630|logo|icon|banner-passai|sol-|compactada/i.test(u)) {
           const b = await res.body();
-          if (b.length > 60000) imgsHd.push("data:image/jpeg;base64," + b.toString("base64"));
+          if (b.length > 25000) imgsHd.push("data:image/jpeg;base64," + b.toString("base64"));
         }
       } catch {}
     });
-    await page.goto(fonte.url, { waitUntil: "domcontentloaded", timeout: 30000 });
-    await page.waitForTimeout(4500);
-    for (let s = 1; s <= 4; s++) { await page.evaluate(y => window.scrollTo(0, y * 1200), s); await page.waitForTimeout(900); }
+    await page.goto(fonte.url, { waitUntil: "domcontentloaded", timeout: 35000 });
+    await page.waitForSelector('text=/R\\$\\s*\\d/', { timeout: 14000 }).catch(() => {});
+    await page.waitForTimeout(2500);
+    for (let s = 1; s <= 5; s++) { await page.evaluate(y => window.scrollTo(0, y * 1200), s); await page.waitForTimeout(800); }
     await page.evaluate(() => window.scrollTo(0, 0));
-    await page.waitForTimeout(800);
+    await page.waitForTimeout(600);
 
     if (fonte.mercado === "Fort Atacadista") {
       const thumbs = await page.locator('img[src*="campanha"]').all();
@@ -147,22 +148,22 @@ async function capturarComPlaywright(fonte) {
 
     const txtVisivel = await page.evaluate(() => document.body.innerText || "");
     const linhasPreco = txtVisivel.split("\n").map(l => l.trim()).filter(Boolean);
-    const blocoTxt = linhasPreco.join(" | ").slice(0, 22000);
+    const blocoTxt = linhasPreco.join(" | ").slice(0, 24000);
     console.log(fonte.mercado + ": texto capturado = " + blocoTxt.length + " chars | imgsHD = " + imgsHd.length);
 
     if (/R\$\s*\d/.test(blocoTxt) && blocoTxt.length > 400) {
       capturas.push("data:text/plain;base64," + Buffer.from(blocoTxt).toString("base64"));
     }
     if (imgsHd.length) {
-      capturas.push(...imgsHd.slice(0, 3));
+      capturas.push(...imgsHd.slice(0, 4));
     }
     if (!capturas.length) {
-      const shot = await page.screenshot({ type: "jpeg", quality: 85, clip: { x: 0, y: 150, width: 1366, height: 1450 } });
+      const shot = await page.screenshot({ type: "jpeg", quality: 88, clip: { x: 0, y: 120, width: 1440, height: 1500 } });
       capturas.push("data:image/jpeg;base64," + shot.toString("base64"));
     }
   } catch (e) { R(fonte.mercado).aviso = "Chromium erro: " + e.message.slice(0, 80); console.log("Aviso " + fonte.mercado + ":", e.message); }
   finally { await browser.close(); }
-  return capturas.slice(0, 3);
+  return capturas.slice(0, 4);
 }
 async function analisarMidiaComGemini(midiaUrl, mercado) {
   let buf, mimeType;
