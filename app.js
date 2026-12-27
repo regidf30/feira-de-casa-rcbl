@@ -15,7 +15,7 @@ function FotoProduto({ prod, icone }) {
   }, [prod.id]);
   return url ? <img src={url} alt={prod.nome} onError={() => setUrl("")} className="h-24 w-full object-contain bg-white p-1 mb-1 brightness-105 contrast-105 saturate-125" loading="lazy" /> : <div className="text-3xl my-1">{icone}</div>;
 }
-const APP_VERSAO = "95";
+const APP_VERSAO = "101";
 const HOJE_ISO = () => new Date().toISOString().split("T")[0];
 const CHAVES_META = ["promo", "validades", "fontes", "datas"];
 function idadeDias(d) {
@@ -360,19 +360,19 @@ function App() {
     setCatalogo(prev => {
       let base = [...prev];
       historicoEncartes.forEach(h => {
-        if (!h.nome || !h.preco) return;
+        const vHist = Number(h.valor || h.preco || 0); if (!h.nome || !vHist) return;
         const pid = h.id || "enc_" + normTxt(h.nome).replace(/[^a-z0-9]+/g, "_").slice(0, 24);
         const mk = h.mercado || "Atacadão Dia a Dia", mc = h.marca || "Diversos";
         const idx = base.findIndex(p => p.id === pid || normTxt(p.nome) === normTxt(h.nome));
         if (idx > -1) {
           const p = { ...base[idx], precos: { ...base[idx].precos } };
-          const tab0 = p.precos[mk] || {}; const tab = { ...tab0, [mc]: Number(h.preco), fontes: { ...(tab0.fontes || {}), [mc]: "voce" }, datas: { ...(tab0.datas || {}), [mc]: h.data || HOJE_ISO() } };
+          const tab0 = p.precos[mk] || {}; const tab = { ...tab0, [mc]: vHist, fontes: { ...(tab0.fontes || {}), [mc]: "voce" }, datas: { ...(tab0.datas || {}), [mc]: h.data || HOJE_ISO() } };
           if (!p.marcas.includes(mc)) p.marcas = [...p.marcas, mc];
           p.precos[mk] = tab; base[idx] = p;
         } else {
           const n = h.nome.toLowerCase();
           const cat = /vinho|cerveja|refri|suco|agua|energetico/.test(n) ? "Bebidas" : /carne|frango|bife|costela|peixe|linguica|piramutaba/.test(n) ? "Carnes" : /sabao|detergente|amaciante|agua sanitaria|desinfetante/.test(n) ? "Limpeza" : /queijo|leite|manteiga|iogurte|requeijao/.test(n) ? "Laticínios" : /banana|tomate|batata|cebola|maca|manga|mamao/.test(n) ? "Hortifrúti" : "Mercearia";
-          base.push({ id: pid, categoria: cat, nome: h.nome, marcas: [mc], precos: { [mk]: { [mc]: Number(h.preco), promo: [mc], fontes: { [mc]: "voce" }, datas: { [mc]: h.data || HOJE_ISO() } } } });
+          base.push({ id: pid, categoria: cat, nome: h.nome, marcas: [mc], precos: { [mk]: { [mc]: vHist, promo: [mc], fontes: { [mc]: "voce" }, datas: { [mc]: h.data || HOJE_ISO() } } } });
         }
       });
       return base;
@@ -502,7 +502,7 @@ function App() {
           ))}
           {!historicoEncartes.length && <p className="text-xs text-slate-500 text-center py-6">Nenhum encarte lido ainda. Use o Scanner de Encartes para salvar todos os produtos automaticamente!</p>}
         </div>
-        <button onClick={() => setModalHistEncarte(false)} className="w-full bg-emerald-700 text-white font-bold py-2 rounded-xl text-xs">Fechar Histórico</button>
+        <div className="flex gap-2">{historicoEncartes.length > 0 && <button onClick={async () => { for (const h of historicoEncartes) { const v = Number(h.valor || h.preco || 0); if (v > 0.2) await enviarOfertaNuvem({ prodId: h.id || "enc_" + normTxt(h.nome).replace(/[^a-z0-9]+/g, "_").slice(0, 24), prodNome: h.nome, marca: h.marca || "Diversos", mercado: h.mercado, preco: v, promo: true }); } mostrarAviso("✅ " + historicoEncartes.length + " item(ns) publicados na rede!"); }} className="flex-1 bg-amber-400 text-emerald-950 font-extrabold py-2 rounded-xl text-xs">☁️ Publicar na Nuvem</button>}<button onClick={() => setModalHistEncarte(false)} className="flex-1 bg-emerald-700 text-white font-bold py-2 rounded-xl text-xs">Fechar</button></div>
       </div></div>}
             {modalOfertas && <div className="fixed inset-0 bg-black/75 flex items-center justify-center p-3 z-50" onClick={() => setModalOfertas(false)}><div className="bg-white rounded-2xl p-4 max-w-lg w-full max-h-[88vh] flex flex-col space-y-3 shadow-2xl" onClick={e => e.stopPropagation()}><div className="flex justify-between items-center border-b pb-2"><h3 className="font-black text-base text-emerald-900">🏷️ Ofertas Próximas • {ra}</h3><button onClick={() => setModalOfertas(false)} className="bg-rose-100 text-rose-700 font-bold text-xs px-2.5 py-1 rounded-lg">✕ Fechar</button></div><div className="flex-1 overflow-y-auto space-y-2">{ofertasDestaque.map(prod => { const naL = lista.find(x => x.id === prod.id); return (<div key={prod.id} className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border"><div onClick={() => { setProdCompId(prod.id); setModalOfertas(false); setModalComparar(true); }} className="min-w-0 flex-1 cursor-pointer"><p className="font-bold text-xs text-slate-800 truncate">{iconeProduto(prod.categoria, prod.nome)} {prod.nome}</p><p className="text-[11px] text-emerald-700 font-semibold truncate">🏪 {prod.melhorMercado || ra} • <b>{fmt(prod.menorPreco)}</b></p></div><button onClick={() => { addItem(prod.id); mostrarAviso(`✅ ${prod.nome} adicionado!`); }} className={`${naL ? "bg-amber-400 text-emerald-950" : "bg-emerald-700 text-white"} font-extrabold text-[11px] px-2.5 py-1.5 rounded-lg shrink-0`}>{naL ? `✓ (${naL.qtd})` : "+ Lista"}</button></div>); })}</div></div></div>}
       {modalMercados && <div className="fixed inset-0 bg-black/75 flex items-center justify-center p-3 z-50" onClick={() => setModalMercados(false)}><div className="bg-white rounded-2xl p-4 max-w-lg w-full max-h-[88vh] flex flex-col space-y-3 shadow-2xl" onClick={e => e.stopPropagation()}><div className="flex justify-between items-center border-b pb-2"><h3 className="font-black text-base text-emerald-900">🏪 Mercados e Feiras • {ra}</h3><button onClick={() => setModalMercados(false)} className="bg-rose-100 text-rose-700 font-bold text-xs px-2.5 py-1 rounded-lg">✕ Fechar</button></div><div className="flex-1 overflow-y-auto space-y-2">{(RAS_DF[ra] || []).map(mk => (<div key={mk} className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 flex justify-between items-center"><div><p className="font-extrabold text-xs text-emerald-950">🏪 {mk}</p><p className="text-[11px] text-slate-600">{ra} • Ofertas atualizadas</p></div><button onClick={() => { setModalMercados(false); setModalOfertas(true); }} className="bg-emerald-700 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg">Ver preços ›</button></div>))}</div></div></div>}
@@ -511,7 +511,7 @@ function App() {
       {aviso && <div className="max-w-3xl mx-auto px-4 mt-3"><div className="bg-emerald-100 border border-emerald-400 text-emerald-900 text-xs font-bold px-3.5 py-2.5 rounded-xl">{aviso}</div></div>}
       {modalColab && <div className="fixed inset-0 bg-black/75 flex items-center justify-center p-3 z-50" onClick={() => { pararCamera(); setModalColab(false); }}><div className="bg-white p-4 rounded-2xl shadow-2xl border-2 border-amber-400 max-w-lg w-full max-h-[90vh] overflow-y-auto space-y-3" onClick={e => e.stopPropagation()}>
   <div className="flex justify-between items-center">
-    <span className="font-black text-xs text-emerald-900">📷 Scanner / Cadastro Manual</span>
+    <span className="font-black text-xs text-emerald-900">📷 Scanner / Cadastro • v{APP_VERSAO}</span>
     <button onClick={() => { pararCamera(); setModalColab(false); }} className="text-xs bg-rose-100 text-rose-700 font-bold px-2.5 py-1 rounded-lg">✕ Fechar</button>
   </div>
   <div className="flex gap-1.5 flex-wrap">
