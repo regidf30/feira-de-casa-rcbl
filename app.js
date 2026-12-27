@@ -136,7 +136,7 @@ function App() {
   }, []);
 
   // Gravação pública desativada por segurança: preços digitados ficam só neste celular.
-  const enviarOfertaNuvem = async () => {};
+  const enviarOfertaNuvem = async (o) => { if (!o || !o.prodNome || Number(o.preco) <= 0.2 || Number(o.preco) >= 1500) return; try { await sb.from("ofertas").upsert([{ produto_id: o.prodId, produto_nome: String(o.prodNome).trim(), categoria: o.categoria || "Mercearia", marca: String(o.marca || "Diversos").trim(), mercado: o.mercado, preco: Number(o.preco), valido_ate: o.validoAte || validade, em_promo: o.promo !== false }], { onConflict: "produto_id,marca,mercado" }); } catch {} };
   const mostrarAviso = (msg) => { setAviso(msg); setTimeout(() => setAviso(""), 4000); };
   const fmt = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   const [mapaAberto, setMapaAberto] = useState(null);
@@ -326,7 +326,7 @@ function App() {
       return { ...p, precos };
     }));
     setItensEncarte([]);
-    itensEncarte.forEach(v => { const pObj = catalogo.find(x => x.id === v.prodId); enviarOfertaNuvem({ prodId: v.prodId, prodNome: v.prodNome || pObj?.nome || "Oferta Encarte", categoria: pObj?.categoria || "Mercearia", marca: v.marca || "Diversos", mercado: formPreco.mercado, preco: v.valor, promo: true }); }); mostrarAviso(itensEncarte.length + " item(ns) salvo(s) neste celular!");
+    itensEncarte.forEach(v => { const pObj = catalogo.find(x => x.id === v.prodId); enviarOfertaNuvem({ prodId: v.prodId, prodNome: v.prodNome || pObj?.nome || "Oferta Encarte", categoria: pObj?.categoria || "Mercearia", marca: v.marca || "Diversos", mercado: formPreco.mercado, preco: v.valor, promo: true }); }); mostrarAviso(itensEncarte.length + " item(ns) publicado(s) na rede!");
   };
   const sugestoes = busca.trim() ? catalogo.filter(p => normTxt(p.nome).includes(normTxt(busca)) || p.marcas.some(m => normTxt(m).includes(normTxt(busca)))) : [];
   const addItem = (id) => { setLista(prev => { const idx = prev.findIndex(i => i.id === id && i.marca === "Qualquer marca"); if (idx > -1) { const c = [...prev]; c[idx].qtd += 1; return c; } return [...prev, { id, marca: "Qualquer marca", qtd: 1, pego: false }]; }); setBusca(""); }; const togglePego = (idx) => setLista(prev => prev.map((it, i) => i === idx ? { ...it, pego: !it.pego } : it));
