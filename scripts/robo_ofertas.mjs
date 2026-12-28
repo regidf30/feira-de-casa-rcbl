@@ -255,14 +255,18 @@ function imprimirResumo() {
   if (!total) console.log("::warning::Nenhuma oferta foi gravada nesta execução.");
 }
 
-const ESSENCIAIS_BUSCA = ["leite zero lactose", "oleo de canola", "arroz 5kg", "feijao carioca", "cafe 500g", "leite integral"];
+const ESSENCIAIS_BUSCA = ["oleo de soja 900ml", "leite zero lactose 1l", "oleo de canola 900ml", "arroz branco 5kg", "feijao carioca 1kg", "cafe torrado 500g", "leite integral 1l"];
 const LOJAS_REGULARES = [
-  { mercado: "Fort Atacadista", urlBusca: "https://" + ["www", "deliveryfort", "com", "br"].join(".") + "/busca?q=" },
-  { mercado: "Super Veneza", urlBusca: "https://" + ["ceilandia", "appsuperveneza", "com"].join(".") + "/busca?q=" }
+  { mercado: "Fort Atacadista", url: "https://" + ["www", "deliveryfort", "com", "br"].join(".") },
+  { mercado: "Super Veneza", url: "https://" + ["ceilandia", "appsuperveneza", "com"].join(".") },
+  { mercado: "Atacadão", url: "https://" + ["www", "atacadao", "com", "br"].join(".") },
+  { mercado: "Atacadão Dia a Dia", url: "https://" + ["www", "ifood", "com", "br"].join(".") + "/delivery/brasilia-df" },
+  { mercado: "Assaí Atacadista", url: "https://" + ["www", "ifood", "com", "br"].join(".") + "/delivery/brasilia-df" },
+  { mercado: "Tatico", url: "https://" + ["www", "ifood", "com", "br"].join(".") + "/delivery/brasilia-df" }
 ];
 async function coletarPrecosRegulares() {
   let pw; try { pw = await import("playwright"); } catch { return; }
-  const valReg = new Date(Date.now() + 2 * 86400000).toISOString().split("T")[0];
+  const valReg = new Date(Date.now() + 7 * 86400000).toISOString().split("T")[0];
   const browser = await pw.chromium.launch({ headless: true });
   try {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 1200 }, locale: "pt-BR" });
@@ -270,23 +274,26 @@ async function coletarPrecosRegulares() {
     await ctx.route("**/*", r => ["font", "media"].includes(r.request().resourceType()) ? r.abort() : r.continue());
     for (const loja of LOJAS_REGULARES) {
       if (estourouTempo()) break;
+      const p = await ctx.newPage();
       let textoLojas = "";
-      for (let i = 0; i < ESSENCIAIS_BUSCA.length; i += 2) {
-        if (estourouTempo()) break;
-        const lote = ESSENCIAIS_BUSCA.slice(i, i + 2);
-        const resLote = await Promise.all(lote.map(async (termo) => {
-          const p = await ctx.newPage();
-          try {
-            await p.goto(loja.urlBusca + encodeURIComponent(termo), { waitUntil: "domcontentloaded", timeout: 16000 });
-            const inpCep = await p.locator('input[placeholder*="CEP" i], input[name*="cep" i]').first();
-            if (await inpCep.isVisible({ timeout: 1500 }).catch(() => false)) { await inpCep.fill("72210000"); await inpCep.press("Enter"); await p.waitForTimeout(1500); }
-            await p.waitForSelector('text=/R\\$\\s*\\d/', { timeout: 6000 }).catch(() => {});
-            const txt = await p.evaluate(() => (document.body.innerText || "").split("\n").map(l => l.trim()).filter(Boolean).join(" | ").slice(0, 3500));
-            return /R\$\s*\d/.test(txt) ? `\n[BUSCA: ${termo}] ${txt}` : "";
-          } catch { return ""; } finally { await p.close().catch(() => {}); }
-        }));
-        textoLojas += resLote.join("");
-      }
+      try {
+        await p.goto(loja.url, { waitUntil: "domcontentloaded", timeout: 18000 });
+        const inpCep = p.locator('input[placeholder*="CEP" i], input[name*="cep" i]').first();
+        if (await inpCep.isVisible({ timeout: 1500 }).catch(() => false)) { await inpCep.fill("72210000"); await inpCep.press("Enter"); await p.waitForTimeout(1200); }
+        for (const termo of ESSENCIAIS_BUSCA) {
+          if (estourouTempo()) break;
+          const q = loja.url.includes("ifood") ? `${loja.mercado} ${termo}` : termo;
+          const inp = p.locator('input[type="search"], input[placeholder*="busc" i], input[placeholder*="procur" i], input[placeholder*="encontr" i]').first();
+          if (await inp.isVisible({ timeout: 2000 }).catch(() => false)) {
+            await inp.fill(q); await inp.press("Enter");
+          } else {
+            await p.goto(loja.url + "/busca?q=" + encodeURIComponent(q), { waitUntil: "domcontentloaded", timeout: 14000 }).catch(() => {});
+          }
+          await p.waitForSelector('text=/R\\$\\s*\\d/', { timeout: 5000 }).catch(() => {});
+          const txt = await p.evaluate(() => (document.body.innerText || "").split("\n").map(l => l.trim()).filter(Boolean).join(" | ").slice(0, 3000));
+          if (/R\$\s*\d/.test(txt)) textoLojas += `\n[BUSCA: ${termo}] ${txt}`;
+        }
+      } catch {} finally { await p.close().catch(() => {}); }
       console.log(`Regulares ${loja.mercado}: ${textoLojas.length} chars capturados`);
       if (textoLojas.length > 200) {
         const b64 = "data:text/plain;base64," + Buffer.from(textoLojas.slice(0, 22000)).toString("base64");
