@@ -265,18 +265,24 @@ async function coletarPrecosRegulares() {
   const valReg = new Date(Date.now() + 2 * 86400000).toISOString().split("T")[0];
   const browser = await pw.chromium.launch({ headless: true });
   try {
-    const page = await browser.newPage({ viewport: { width: 1366, height: 1600 }, locale: "pt-BR" });
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 1200 }, locale: "pt-BR" });
+    await ctx.route("**/*", r => ["font", "media", "stylesheet"].includes(r.request().resourceType()) ? r.abort() : r.continue());
     for (const loja of LOJAS_REGULARES) {
       if (estourouTempo()) break;
       let textoLojas = "";
-      for (const termo of ESSENCIAIS_BUSCA) {
+      for (let i = 0; i < ESSENCIAIS_BUSCA.length; i += 2) {
         if (estourouTempo()) break;
-        try {
-          await page.goto(loja.urlBusca + encodeURIComponent(termo), { waitUntil: "domcontentloaded", timeout: 22000 });
-          await page.waitForSelector('text=/R\\$\\s*\\d/', { timeout: 8000 }).catch(() => {});
-          const txt = await page.evaluate(() => (document.body.innerText || "").split("\n").map(l => l.trim()).filter(Boolean).join(" | ").slice(0, 3500));
-          if (/R\$\s*\d/.test(txt)) textoLojas += `\n[BUSCA: ${termo}] ${txt}`;
-        } catch {}
+        const lote = ESSENCIAIS_BUSCA.slice(i, i + 2);
+        const resLote = await Promise.all(lote.map(async (termo) => {
+          const p = await ctx.newPage();
+          try {
+            await p.goto(loja.urlBusca + encodeURIComponent(termo), { waitUntil: "domcontentloaded", timeout: 16000 });
+            await p.waitForSelector('text=/R\\$\\s*\\d/', { timeout: 6000 }).catch(() => {});
+            const txt = await p.evaluate(() => (document.body.innerText || "").split("\n").map(l => l.trim()).filter(Boolean).join(" | ").slice(0, 3500));
+            return /R\$\s*\d/.test(txt) ? `\n[BUSCA: ${termo}] ${txt}` : "";
+          } catch { return ""; } finally { await p.close().catch(() => {}); }
+        }));
+        textoLojas += resLote.join("");
       }
       console.log(`Regulares ${loja.mercado}: ${textoLojas.length} chars capturados`);
       if (textoLojas.length > 200) {
