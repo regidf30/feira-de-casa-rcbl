@@ -1,4 +1,4 @@
-const CACHE = "rcbl-v20261228-108";
+const CACHE = "rcbl-v20261228-109";
 const ASSETS = ['./', './index.html', './dados.js', './app.js', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
