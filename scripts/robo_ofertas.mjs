@@ -306,6 +306,7 @@ async function coletarPrecosRegulares() {
   if (!SB_KEY) { console.error("SUPABASE_SECRET_KEY ausente."); process.exit(1); }
   if (!GEMINI_KEY) { console.error("GEMINI_API_KEY ausente."); process.exit(1); }
   await verificarBanco();
+  await coletarPrecosRegulares();
   for (const fonte of FONTES_DF) {
     console.log("Verificando encartes de:", fonte.mercado);
     R(fonte.mercado);
@@ -331,7 +332,6 @@ async function coletarPrecosRegulares() {
     console.log(`Mídias encontradas (${fonte.mercado}):`, midias.length);
     await processarImagens(fonte, midias);
   }
-  await coletarPrecosRegulares();
   imprimirResumo();
 }
 main();

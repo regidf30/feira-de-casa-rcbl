@@ -15,7 +15,7 @@ function FotoProduto({ prod, icone }) {
   }, [prod.id]);
   return url ? <img src={url} alt={prod.nome} onError={() => setUrl("")} className="h-24 w-full object-contain bg-white p-1 mb-1 brightness-105 contrast-105 saturate-125" loading="lazy" /> : <div className="text-3xl my-1">{icone}</div>;
 }
-const APP_VERSAO = "109";
+const APP_VERSAO = "115";
 const HOJE_ISO = () => new Date().toISOString().split("T")[0];
 const CHAVES_META = ["promo", "validades", "fontes", "datas"];
 function idadeDias(d) {
@@ -101,7 +101,7 @@ function App() {
     setCatalogo(prev => {
       let base = [...prev];
       listaNuvem.forEach(of => {
-        const nOf = normTxt(of.produto_nome || ""); const mapBase = of.produto_id.startsWith("enc_") ? (/arroz.*5\s*kg/.test(nOf) ? "arroz" : /feijao.*carioca.*1\s*kg/.test(nOf) ? "feijao" : /feijao.*preto.*1\s*kg/.test(nOf) ? "feijao_preto" : /cafe.*500\s*g/.test(nOf) ? "cafe" : /oleo.*900\s*ml/.test(nOf) ? "oleo" : /acucar.*5\s*kg/.test(nOf) ? "acucar" : /leite.*(integral|uht).*1\s*l/.test(nOf) ? "leite" : "") : ""; const idx = base.findIndex(p => p.id === of.produto_id || (mapBase && p.id === mapBase) || (of.produto_nome && normTxt(p.nome) === nOf));
+        const nOf = normTxt(of.produto_nome || ""); const mapBase = of.produto_id.startsWith("enc_") ? (/arroz.*5\s*kg/.test(nOf) ? "arroz" : /feijao.*carioca.*1\s*kg/.test(nOf) ? "feijao" : /feijao.*preto.*1\s*kg/.test(nOf) ? "feijao_preto" : /cafe.*500\s*g/.test(nOf) ? "cafe" : /oleo.*canola/.test(nOf) ? "oleo_canola" : /oleo.*girassol/.test(nOf) ? "oleo_girassol" : /oleo.*soja.*900/.test(nOf) ? "oleo" : /acucar.*5\s*kg/.test(nOf) ? "acucar" : /leite.*zero.*lactose.*1\s*l/.test(nOf) ? "leite_zero" : /leite.*desnatado.*1\s*l/.test(nOf) ? "leite_desnatado" : /leite.*(integral|uht).*1\s*l/.test(nOf) && !/condensado|po|fermentado|creme/.test(nOf) ? "leite" : "") : ""; const idx = base.findIndex(p => p.id === of.produto_id || (mapBase && p.id === mapBase) || (of.produto_nome && normTxt(p.nome) === nOf));
         if (idx > -1) {
           const p = { ...base[idx], precos: { ...base[idx].precos } };
           const tab = { ...(p.precos[of.mercado] || {}) }; if (of.marca && !p.marcas.includes(of.marca)) p.marcas = [...p.marcas, of.marca];
