@@ -266,7 +266,8 @@ async function coletarPrecosRegulares() {
   const browser = await pw.chromium.launch({ headless: true });
   try {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 1200 }, locale: "pt-BR" });
-    await ctx.route("**/*", r => ["font", "media", "stylesheet"].includes(r.request().resourceType()) ? r.abort() : r.continue());
+    await ctx.addInitScript(() => { try { localStorage.setItem("cep", "72210000"); localStorage.setItem("postalCode", "72210-000"); } catch {} });
+    await ctx.route("**/*", r => ["font", "media"].includes(r.request().resourceType()) ? r.abort() : r.continue());
     for (const loja of LOJAS_REGULARES) {
       if (estourouTempo()) break;
       let textoLojas = "";
@@ -277,6 +278,8 @@ async function coletarPrecosRegulares() {
           const p = await ctx.newPage();
           try {
             await p.goto(loja.urlBusca + encodeURIComponent(termo), { waitUntil: "domcontentloaded", timeout: 16000 });
+            const inpCep = await p.locator('input[placeholder*="CEP" i], input[name*="cep" i]').first();
+            if (await inpCep.isVisible({ timeout: 1500 }).catch(() => false)) { await inpCep.fill("72210000"); await inpCep.press("Enter"); await p.waitForTimeout(1500); }
             await p.waitForSelector('text=/R\\$\\s*\\d/', { timeout: 6000 }).catch(() => {});
             const txt = await p.evaluate(() => (document.body.innerText || "").split("\n").map(l => l.trim()).filter(Boolean).join(" | ").slice(0, 3500));
             return /R\$\s*\d/.test(txt) ? `\n[BUSCA: ${termo}] ${txt}` : "";
