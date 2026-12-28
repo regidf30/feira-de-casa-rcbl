@@ -15,7 +15,7 @@ function FotoProduto({ prod, icone }) {
   }, [prod.id]);
   return url ? <img src={url} alt={prod.nome} onError={() => setUrl("")} className="h-24 w-full object-contain bg-white p-1 mb-1 brightness-105 contrast-105 saturate-125" loading="lazy" /> : <div className="text-3xl my-1">{icone}</div>;
 }
-const APP_VERSAO = "115";
+const APP_VERSAO = "116";
 const HOJE_ISO = () => new Date().toISOString().split("T")[0];
 const CHAVES_META = ["promo", "validades", "fontes", "datas"];
 function idadeDias(d) {
@@ -36,7 +36,18 @@ function lerPrecoMarca(prod, mercado, marca) {
   if (fonte === "voce") { const idade = idadeDias(dataPreco); if (idade !== null) { if (idade > 60) return null; if (idade > 14) fonte = "antigo"; } }
   return { preco: tab[marca], marcaUsada: marca, fonte, data: dataPreco, validoAte: val || null, emPromo: (tab.promo || []).includes(marca) && (!val || val >= HOJE_ISO()) };
 }
+function chaveFamilia(p) {
+  const n = (p?.nome || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const base = n.split(/[^a-z]+/).find(w => w.length >= 4 && !["posta", "pack", "leve", "tipo", "extra"].includes(w));
+  return (p?.categoria || "") + ":" + (base || p?.id || "");
+}
+function resolverVariacao(prod, marcaPedida) {
+  if (!prod || !marcaPedida || !marcaPedida.includes("::")) return { prodAlvo: prod, marcaAlvo: marcaPedida };
+  const [vid, vmc] = marcaPedida.split("::");
+  return { prodAlvo: (window._catMap && window._catMap[vid]) || { id: vid, precos: prod.precos, marcas: [vmc] }, marcaAlvo: vmc };
+}
 function melhorPrecoProduto(prod, mercado, marcaPedida) {
+  if (marcaPedida && marcaPedida.includes("::")) { const { prodAlvo, marcaAlvo } = resolverVariacao(prod, marcaPedida); return lerPrecoMarca(prodAlvo, mercado, marcaAlvo); }
   if (marcaPedida !== "Qualquer marca") return lerPrecoMarca(prod, mercado, marcaPedida);
   let melhor = null;
   (prod.marcas || []).forEach(m => { const r = lerPrecoMarca(prod, mercado, m); if (r && (!melhor || r.preco < melhor.preco)) melhor = r; });
@@ -653,7 +664,19 @@ function App() {
             <div className="flex flex-wrap gap-1.5">{categorias.map(cat => <button key={cat} onClick={() => setCatAtiva(cat)} className={`text-xs px-2.5 py-1 rounded-full font-medium ${catAtiva === cat ? "bg-emerald-700 text-white" : "bg-slate-100 text-slate-600"}`}>{cat}</button>)}</div>
             <div className="flex flex-wrap gap-1.5">{(verTodosProds || catAtiva !== "Todas" ? catalogoFiltrado : catalogoFiltrado.slice(0, 6)).map(p => <button key={p.id} onClick={() => addItem(p.id)} className="text-xs bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-1 rounded-full">+ {p.nome}</button>)}{catAtiva === "Todas" && catalogoFiltrado.length > 6 && <button onClick={() => setVerTodosProds(!verTodosProds)} className="text-xs bg-slate-200 text-slate-700 font-bold px-2.5 py-1 rounded-full">{verTodosProds ? "Menos" : "+ Ver todos"}</button>}</div>
             {lista.length > 0 && (() => { const pegos = lista.filter(x => x.pego).length; const pct = Math.round((pegos / lista.length) * 100); return (<div className="bg-slate-50 p-2.5 rounded-xl border space-y-1.5"><div className="flex justify-between items-center text-xs"><span className="font-bold text-slate-700">🛒 <span id="secao-itens-lista"></span>No carrinho: {pegos}/{lista.length} ({pct}%)</span>{pegos > 0 && <button onClick={() => setOcultarPegos(!ocultarPegos)} className="text-[11px] font-extrabold text-emerald-700 underline">{ocultarPegos ? "Mostrar pegos" : "Ocultar pegos"}</button>}</div><div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden"><div className="h-full bg-emerald-600 transition-all" style={{ width: pct + "%" }}></div></div></div>); })()}
-            {lista.length === 0 ? <div className="text-center py-5 bg-slate-50 rounded-xl space-y-2"><p className="text-xs font-bold text-slate-500">Busque ou toque nos itens acima para montar sua lista</p>{Object.entries(listasSalvas).map(([nome, its]) => <div key={nome} className="flex gap-1.5"><button onClick={() => carregarFavorita(nome)} className="flex-1 bg-amber-400 text-amber-950 font-extrabold text-xs py-2 px-3 rounded-xl text-left">📂 {nome} ({its.length})</button><button onClick={() => excluirFavorita(nome)} className="bg-rose-100 text-rose-700 font-bold px-3 rounded-xl">✕</button></div>)}</div> : <div className="space-y-2">{lista.map((item, idx) => { if (ocultarPegos && item.pego) return null; const prod = catalogo.find(p => p.id === item.id); if (!prod) return null; return (<div key={idx} className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 ${item.pego ? "bg-emerald-50 opacity-75" : "bg-slate-50"}`}><input type="checkbox" checked={!!item.pego} onChange={() => togglePego(idx)} className="w-5 h-5 accent-emerald-700 shrink-0" /><div className="min-w-0 flex-1"><p className={`font-semibold text-sm truncate ${item.pego ? "line-through text-slate-500" : ""}`}>{prod.nome}</p><select value={item.marca} onChange={e => mudarMarca(idx, e.target.value)} className="mt-1 w-full text-xs bg-white border rounded px-2 py-1"><option value="Qualquer marca">Qualquer marca (Menor)</option>{prod.marcas.map(m => { const inf = infoMarcaRA(prod, m); return <option key={m} value={m}>{m}{inf.min ? ` — ${fmt(inf.min)}` : ""}</option>; })}</select></div><div className="flex items-center gap-1.5 shrink-0"><button onClick={() => mudarQtd(idx, -1)} className="w-7 h-7 bg-white border rounded font-bold">-</button><span className="font-bold text-sm w-4 text-center">{item.qtd}</span><button onClick={() => mudarQtd(idx, 1)} className="w-7 h-7 bg-emerald-600 text-white rounded font-bold">+</button><button onClick={() => setLista(prev => prev.filter((_, i) => i !== idx))} className="px-1">🗑️</button></div></div>); })}</div>}
+            {lista.length === 0 ? <div className="text-center py-5 bg-slate-50 rounded-xl space-y-2"><p className="text-xs font-bold text-slate-500">Busque ou toque nos itens acima para montar sua lista</p>{Object.entries(listasSalvas).map(([nome, its]) => <div key={nome} className="flex gap-1.5"><button onClick={() => carregarFavorita(nome)} className="flex-1 bg-amber-400 text-amber-950 font-extrabold text-xs py-2 px-3 rounded-xl text-left">📂 {nome} ({its.length})</button><button onClick={() => excluirFavorita(nome)} className="bg-rose-100 text-rose-700 font-bold px-3 rounded-xl">✕</button></div>)}</div> : <div className="space-y-2">{lista.map((item, idx) => { if (ocultarPegos && item.pego) return null; const prod = catalogo.find(p => p.id === item.id); if (!prod) return null; return (<div key={idx} className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 ${item.pego ? "bg-emerald-50 opacity-75" : "bg-slate-50"}`}><input type="checkbox" checked={!!item.pego} onChange={() => togglePego(idx)} className="w-5 h-5 accent-emerald-700 shrink-0" /><div className="min-w-0 flex-1"><p className={`font-semibold text-sm truncate ${item.pego ? "line-through text-slate-500" : ""}`}>{prod.nome}</p><select value={item.marca} onChange={e => mudarMarca(idx, e.target.value)} className="mt-1 w-full text-xs bg-white border rounded px-2 py-1"><option value="Qualquer marca">Qualquer marca (Menor)</option>{(() => {
+  window._catMap = Object.fromEntries(catalogo.map(x => [x.id, x]));
+  const fam = chaveFamilia(prod);
+  const opts = prod.marcas.map(m => { const inf = infoMarcaRA(prod, m); return <option key={m} value={m}>{m}{inf.min ? ` — ${fmt(inf.min)}` : ""}</option>; });
+  catalogo.filter(x => x.id !== prod.id && chaveFamilia(x) === fam).forEach(vp => {
+    const tipo = vp.nome.replace(/\s*\d+(ml|l|kg|g|un)\b/gi, "").trim();
+    vp.marcas.forEach(vm => {
+      const inf = infoMarcaRA(vp, vm);
+      opts.push(<option key={vid = vp.id + "::" + vm} value={vp.id + "::" + vm}>{tipo} ({vm}){inf.min ? ` — ${fmt(inf.min)}` : ""}</option>);
+    });
+  });
+  return opts;
+})()}</select></div><div className="flex items-center gap-1.5 shrink-0"><button onClick={() => mudarQtd(idx, -1)} className="w-7 h-7 bg-white border rounded font-bold">-</button><span className="font-bold text-sm w-4 text-center">{item.qtd}</span><button onClick={() => mudarQtd(idx, 1)} className="w-7 h-7 bg-emerald-600 text-white rounded font-bold">+</button><button onClick={() => setLista(prev => prev.filter((_, i) => i !== idx))} className="px-1">🗑️</button></div></div>); })}</div>}
           </div>
           {lista.length > 0 && (
             <div ref={resumoRef} className="space-y-3">
