@@ -255,43 +255,38 @@ function imprimirResumo() {
   if (!total) console.log("::warning::Nenhuma oferta foi gravada nesta execução.");
 }
 
-const ESSENCIAIS_BUSCA = ["leite zero lactose 1l", "oleo de canola 900ml", "arroz branco 5kg", "feijao carioca 1kg", "cafe torrado 500g", "leite integral 1l"];
+const ESSENCIAIS_BUSCA = ["leite zero lactose", "oleo de canola", "arroz 5kg", "feijao carioca", "cafe 500g", "leite integral"];
 const LOJAS_REGULARES = [
-  { mercado: "Fort Atacadista", host: ["www", "deliveryfort", "com", "br"].join(".") },
-  { mercado: "Atacadão", host: ["www", "atacadao", "com", "br"].join(".") }
+  { mercado: "Fort Atacadista", urlBusca: "https://" + ["www", "deliveryfort", "com", "br"].join(".") + "/busca?q=" },
+  { mercado: "Super Veneza", urlBusca: "https://" + ["ceilandia", "appsuperveneza", "com"].join(".") + "/busca?q=" }
 ];
 async function coletarPrecosRegulares() {
+  let pw; try { pw = await import("playwright"); } catch { return; }
   const valReg = new Date(Date.now() + 2 * 86400000).toISOString().split("T")[0];
-  for (const loja of LOJAS_REGULARES) {
-    if (estourouTempo()) break;
-    console.log("Buscando preços regulares em:", loja.mercado);
-    for (const termo of ESSENCIAIS_BUSCA) {
+  const browser = await pw.chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1366, height: 1600 }, locale: "pt-BR" });
+    for (const loja of LOJAS_REGULARES) {
       if (estourouTempo()) break;
-      try {
-        const api = "https://" + loja.host + "/api/catalog_system/pub/products/search?ft=" + encodeURIComponent(termo) + "&_from=0&_to=2";
-        const resp = await fetchTimeout(api, {}, 12000);
-        if (!resp.ok) continue;
-        const prods = await resp.json().catch(() => []);
-        const achados = [];
-        for (const p of (Array.isArray(prods) ? prods : [])) {
-          const preco = p?.items?.[0]?.sellers?.[0]?.commertialOffer?.Price;
-          if (preco && preco > 0.5 && preco < 500) {
-            achados.push({ produto_id: "", produto_nome: p.productName, categoria: "Mercearia", marca: p.brand || "Diversos", preco, valido_ate: valReg, em_promo: false });
-          }
-        }
-        if (achados.length) {
-          for (const it of achados) {
-            const pNorm = it.produto_nome.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-            const ref = CATALOGO_REF.find(c => pNorm.includes(c.nome.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(" ").slice(0, 2).join(" ")));
-            if (ref) it.produto_id = ref.id;
-          }
-          await salvarNoSupabase(achados, loja.mercado);
-        }
-      } catch {}
+      let textoLojas = "";
+      for (const termo of ESSENCIAIS_BUSCA) {
+        if (estourouTempo()) break;
+        try {
+          await page.goto(loja.urlBusca + encodeURIComponent(termo), { waitUntil: "domcontentloaded", timeout: 22000 });
+          await page.waitForSelector('text=/R\\$\\s*\\d/', { timeout: 8000 }).catch(() => {});
+          const txt = await page.evaluate(() => (document.body.innerText || "").split("\n").map(l => l.trim()).filter(Boolean).join(" | ").slice(0, 3500));
+          if (/R\$\s*\d/.test(txt)) textoLojas += `\n[BUSCA: ${termo}] ${txt}`;
+        } catch {}
+      }
+      console.log(`Regulares ${loja.mercado}: ${textoLojas.length} chars capturados`);
+      if (textoLojas.length > 200) {
+        const b64 = "data:text/plain;base64," + Buffer.from(textoLojas.slice(0, 22000)).toString("base64");
+        const { itens } = await analisarMidiaComGemini(b64, loja.mercado);
+        if (itens.length) await salvarNoSupabase(itens.map(i => ({ ...i, valido_ate: valReg, em_promo: false })), loja.mercado);
+      }
     }
-  }
-}
-async function main() {
+  } finally { await browser.close(); }
+}async function main() {
   if (!SB_KEY) { console.error("SUPABASE_SECRET_KEY ausente."); process.exit(1); }
   if (!GEMINI_KEY) { console.error("GEMINI_API_KEY ausente."); process.exit(1); }
   await verificarBanco();
