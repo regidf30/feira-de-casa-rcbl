@@ -15,7 +15,7 @@ function FotoProduto({ prod, icone }) {
   }, [prod.id]);
   return url ? <img src={url} alt={prod.nome} onError={() => setUrl("")} className="h-24 w-full object-contain bg-white p-1 mb-1 brightness-105 contrast-105 saturate-125" loading="lazy" /> : <div className="text-3xl my-1">{icone}</div>;
 }
-const APP_VERSAO = "117";
+const APP_VERSAO = "118";
 const HOJE_ISO = () => new Date().toISOString().split("T")[0];
 const CHAVES_META = ["promo", "validades", "fontes", "datas"];
 function idadeDias(d) {
@@ -38,10 +38,11 @@ function lerPrecoMarca(prod, mercado, marca) {
 }
 function chaveFamilia(p) {
   const n = (p?.nome || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  if (/condensado|creme de leite|leite em po|fermentado|chamyto/.test(n)) return "sub:" + p.id;
+  if (/14,5kg|facial|atum|oliva/.test(n)) return "sub:" + p.id;
   const base = n.split(/[^a-z]+/).find(w => w.length >= 4 && !["posta", "pack", "leve", "tipo", "extra"].includes(w));
   return (p?.categoria || "") + ":" + (base || p?.id || "");
-}
-function resolverVariacao(prod, marcaPedida) {
+}function resolverVariacao(prod, marcaPedida) {
   if (!prod || !marcaPedida || !marcaPedida.includes("::")) return { prodAlvo: prod, marcaAlvo: marcaPedida };
   const [vid, vmc] = marcaPedida.split("::");
   return { prodAlvo: (window._catMap && window._catMap[vid]) || { id: vid, precos: prod.precos, marcas: [vmc] }, marcaAlvo: vmc };
