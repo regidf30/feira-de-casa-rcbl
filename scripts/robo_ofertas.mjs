@@ -7,6 +7,11 @@ const CATALOGO_REF = [
   { id: "arroz", nome: "Arroz Branco 5kg", categoria: "Mercearia", marcas: ["Tio João", "Camil", "Cristal"] },
   { id: "feijao", nome: "Feijão Carioca 1kg", categoria: "Mercearia", marcas: ["Kicaldo", "Camil", "Broto Legal"] },
   { id: "oleo", nome: "Óleo de Soja 900ml", categoria: "Mercearia", marcas: ["Soya", "Liza", "Concordia"] },
+  { id: "oleo_canola", nome: "Óleo de Canola 900ml", categoria: "Mercearia", marcas: ["Liza", "Soya", "Vitaliv", "Purilev"] },
+  { id: "oleo_girassol", nome: "Óleo de Girassol 900ml", categoria: "Mercearia", marcas: ["Liza", "Soya", "Vitaliv"] },
+  { id: "azeite", nome: "Azeite Extra Virgem 500ml", categoria: "Mercearia", marcas: ["Gallo", "Andorinha", "Borges"] },
+  { id: "requeijao", nome: "Requeijão Cremoso 200g", categoria: "Laticínios", marcas: ["Vigor", "Itambé", "Piracanjuba"] },
+  { id: "iogurte_natural", nome: "Iogurte Natural 170g", categoria: "Laticínios", marcas: ["Itambé", "Nestlé", "Vigor"] },
   { id: "cafe", nome: "Café Torrado 500g", categoria: "Mercearia", marcas: ["Pilão", "Melitta", "3 Corações", "Café do Sítio"] },
   { id: "acucar", nome: "Açúcar Cristal 5kg", categoria: "Mercearia", marcas: ["União", "Cristal", "Itamarati"] },
   { id: "macarrao", nome: "Macarrão Espaguete 500g", categoria: "Mercearia", marcas: ["Barilla", "Galo", "Vilma"] },
@@ -203,7 +208,7 @@ async function analisarMidiaComGemini(midiaUrl, mercado) {
 async function salvarNoSupabase(itens, mercado) {
   const hojeStr = new Date().toISOString().split("T")[0];
   for (const it of itens) {
-    const ref = CATALOGO_REF.find(c => c.id === it.produto_id); const nomeFinal = ref ? ref.nome : String(it.produto_nome || "").trim(); const pidFinal = ref ? ref.id : ("enc_" + nomeFinal.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 42)); if (!nomeFinal || !it.preco || Number(it.preco) <= 0 || (it.valido_ate && it.valido_ate < hojeStr)) continue; const payload = { produto_id: pidFinal, produto_nome: nomeFinal, categoria: ref ? ref.categoria : (it.categoria || "Mercearia"), marca: String(it.marca || (ref ? ref.marcas[0] : "Diversos")).trim(), mercado, preco: Number(it.preco), valido_ate: it.valido_ate, em_promo: true };
+    const ref = CATALOGO_REF.find(c => c.id === it.produto_id); const nomeFinal = ref ? ref.nome : String(it.produto_nome || "").trim(); const pidFinal = ref ? ref.id : ("enc_" + nomeFinal.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 42)); if (!nomeFinal || !it.preco || Number(it.preco) <= 0 || (it.valido_ate && it.valido_ate < hojeStr)) continue; const payload = { produto_id: pidFinal, produto_nome: nomeFinal, categoria: ref ? ref.categoria : (it.categoria || "Mercearia"), marca: String(it.marca || (ref ? ref.marcas[0] : "Diversos")).trim(), mercado, preco: Number(it.preco), valido_ate: it.valido_ate, em_promo: it.em_promo !== false };
     const res = await fetchTimeout(`${SB_URL}/rest/v1/ofertas?on_conflict=produto_id,marca,mercado`, {
       method: "POST",
       headers: { "User-Agent": UA_ROBO, apikey: SB_KEY, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" },
@@ -250,6 +255,42 @@ function imprimirResumo() {
   if (!total) console.log("::warning::Nenhuma oferta foi gravada nesta execução.");
 }
 
+const ESSENCIAIS_BUSCA = ["leite zero lactose 1l", "oleo de canola 900ml", "arroz branco 5kg", "feijao carioca 1kg", "cafe torrado 500g", "leite integral 1l"];
+const LOJAS_REGULARES = [
+  { mercado: "Fort Atacadista", host: ["www", "deliveryfort", "com", "br"].join(".") },
+  { mercado: "Atacadão", host: ["www", "atacadao", "com", "br"].join(".") }
+];
+async function coletarPrecosRegulares() {
+  const valReg = new Date(Date.now() + 2 * 86400000).toISOString().split("T")[0];
+  for (const loja of LOJAS_REGULARES) {
+    if (estourouTempo()) break;
+    console.log("Buscando preços regulares em:", loja.mercado);
+    for (const termo of ESSENCIAIS_BUSCA) {
+      if (estourouTempo()) break;
+      try {
+        const api = "https://" + loja.host + "/api/catalog_system/pub/products/search?ft=" + encodeURIComponent(termo) + "&_from=0&_to=2";
+        const resp = await fetchTimeout(api, {}, 12000);
+        if (!resp.ok) continue;
+        const prods = await resp.json().catch(() => []);
+        const achados = [];
+        for (const p of (Array.isArray(prods) ? prods : [])) {
+          const preco = p?.items?.[0]?.sellers?.[0]?.commertialOffer?.Price;
+          if (preco && preco > 0.5 && preco < 500) {
+            achados.push({ produto_id: "", produto_nome: p.productName, categoria: "Mercearia", marca: p.brand || "Diversos", preco, valido_ate: valReg, em_promo: false });
+          }
+        }
+        if (achados.length) {
+          for (const it of achados) {
+            const pNorm = it.produto_nome.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+            const ref = CATALOGO_REF.find(c => pNorm.includes(c.nome.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(" ").slice(0, 2).join(" ")));
+            if (ref) it.produto_id = ref.id;
+          }
+          await salvarNoSupabase(achados, loja.mercado);
+        }
+      } catch {}
+    }
+  }
+}
 async function main() {
   if (!SB_KEY) { console.error("SUPABASE_SECRET_KEY ausente."); process.exit(1); }
   if (!GEMINI_KEY) { console.error("GEMINI_API_KEY ausente."); process.exit(1); }
@@ -279,6 +320,7 @@ async function main() {
     console.log(`Mídias encontradas (${fonte.mercado}):`, midias.length);
     await processarImagens(fonte, midias);
   }
+  await coletarPrecosRegulares();
   imprimirResumo();
 }
 main();
