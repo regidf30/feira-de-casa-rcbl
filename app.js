@@ -15,7 +15,7 @@ function FotoProduto({ prod, icone }) {
   }, [prod.id]);
   return url ? <img src={url} alt={prod.nome} onError={() => setUrl("")} className="h-24 w-full object-contain bg-white p-1 mb-1 brightness-105 contrast-105 saturate-125" loading="lazy" /> : <div className="text-3xl my-1">{icone}</div>;
 }
-const APP_VERSAO = "103";
+const APP_VERSAO = "108";
 const HOJE_ISO = () => new Date().toISOString().split("T")[0];
 const CHAVES_META = ["promo", "validades", "fontes", "datas"];
 function idadeDias(d) {
@@ -328,7 +328,23 @@ function App() {
     setItensEncarte([]);
     itensEncarte.forEach(v => { const pObj = catalogo.find(x => x.id === v.prodId); enviarOfertaNuvem({ prodId: v.prodId, prodNome: v.prodNome || pObj?.nome || "Oferta Encarte", categoria: pObj?.categoria || "Mercearia", marca: v.marca || "Diversos", mercado: formPreco.mercado, preco: v.valor, promo: true }); }); mostrarAviso(itensEncarte.length + " item(ns) publicado(s) na rede!");
   };
-  const sugestoes = busca.trim() ? catalogo.filter(p => normTxt(p.nome).includes(normTxt(busca)) || p.marcas.some(m => normTxt(m).includes(normTxt(busca)))) : [];
+  const _sinBusca = { granola: "canola", canla: "canola", mussarela: "mucarela", iogurt: "iogurte", yogurt: "iogurte", acucar: "acucar", linguica: "linguica", refri: "refrigerante", amaciant: "amaciante", sabao: "sabao", leitezero: "zero lactose" };
+  const _distLevenshtein = (s1, s2) => { if (Math.abs(s1.length - s2.length) > 2) return 9; const dp = Array.from({ length: s1.length + 1 }, (_, i) => i); for (let j = 1; j <= s2.length; j++) { let prev = dp[0]; dp[0] = j; for (let i = 1; i <= s1.length; i++) { const tmp = dp[i]; dp[i] = s1[i - 1] === s2[j - 1] ? prev : 1 + Math.min(prev, dp[i], dp[i - 1]); prev = tmp; } } return dp[s1.length]; };
+  const sugestoes = useMemo(() => {
+    const raw = normTxt(busca).replace(/\b(de|da|do|das|dos|com|c|sem|para|e)\b/g, " ").trim();
+    if (!raw) return [];
+    const tokens = raw.split(/\s+/).filter(Boolean).map(t => _sinBusca[t] || t);
+    return catalogo.map(p => {
+      const alvo = normTxt(p.nome + " " + p.categoria + " " + (p.marcas || []).join(" "));
+      const palavrasAlvo = alvo.split(/[^a-z0-9]+/).filter(Boolean);
+      let pontos = 0;
+      for (const tk of tokens) {
+        if (alvo.includes(tk)) { pontos += 10; continue; }
+        if (tk.length >= 4 && palavrasAlvo.some(w => w.length >= 4 && _distLevenshtein(tk, w) <= (tk.length >= 6 ? 2 : 1))) { pontos += 6; }
+      }
+      return { p, pontos };
+    }).filter(x => x.pontos >= tokens.length * 6).sort((a, b) => b.pontos - a.pontos).map(x => x.p).slice(0, 12);
+  }, [busca, catalogo]);
   const addItem = (id) => { setLista(prev => { const idx = prev.findIndex(i => i.id === id && i.marca === "Qualquer marca"); if (idx > -1) { const c = [...prev]; c[idx].qtd += 1; return c; } return [...prev, { id, marca: "Qualquer marca", qtd: 1, pego: false }]; }); setBusca(""); }; const togglePego = (idx) => setLista(prev => prev.map((it, i) => i === idx ? { ...it, pego: !it.pego } : it));
   const mudarQtd = (idx, d) => setLista(prev => prev.map((it, i) => i === idx ? { ...it, qtd: it.qtd + d } : it).filter(i => i.qtd > 0));
   const mudarMarca = (idx, marca) => setLista(prev => prev.map((it, i) => i === idx ? { ...it, marca } : it));

@@ -74,6 +74,11 @@ _addCat('parmesao', 'Laticínios', 'Queijo Parmesão Ralado 50g', ['Vigor', 'Pre
 _addCat('piramutaba', 'Carnes', 'Posta de Piramutaba 1kg', ['Congelada'], 22.90, 'Congelada');
 _addCat('linguica', 'Carnes', 'Linguiça Mista 700g', ['Perdigão', 'Sadia', 'Seara'], 17.90, 'Perdigão');
 _addCat('sabonete', 'Higiene', 'Sabonete 90g', ['Dove', 'Lux', 'Protex', 'Nivea'], 2.89, 'Protex');
+_addCat('oleo_canola', 'Mercearia', 'Óleo de Canola 900ml', ['Liza', 'Soya', 'Vitaliv', 'Purilev']);
+_addCat('oleo_girassol', 'Mercearia', 'Óleo de Girassol 900ml', ['Liza', 'Soya', 'Vitaliv']);
+_addCat('azeite', 'Mercearia', 'Azeite Extra Virgem 500ml', ['Gallo', 'Andorinha', 'Borges', 'Carbonell']);
+_addCat('requeijao', 'Laticínios', 'Requeijão Cremoso 200g', ['Vigor', 'Itambé', 'Piracanjuba', 'Crioulo']);
+_addCat('iogurte_natural', 'Laticínios', 'Iogurte Natural 170g', ['Itambé', 'Nestlé', 'Vigor', 'Danone']);
 
 const RAS_DF = {
   'Ceilândia': ['Assaí Atacadista', 'Atacadão', 'Atacadão Dia a Dia', 'Tatico', 'Super Veneza', 'Fort Atacadista'],
