@@ -15,7 +15,7 @@ function FotoProduto({ prod, icone }) {
   }, [prod.id]);
   return url ? <img src={url} alt={prod.nome} onError={() => setUrl("")} className="h-24 w-full object-contain bg-white p-1 mb-1 brightness-105 contrast-105 saturate-125" loading="lazy" /> : <div className="text-3xl my-1">{icone}</div>;
 }
-const APP_VERSAO = "116";
+const APP_VERSAO = "117";
 const HOJE_ISO = () => new Date().toISOString().split("T")[0];
 const CHAVES_META = ["promo", "validades", "fontes", "datas"];
 function idadeDias(d) {
@@ -672,7 +672,7 @@ function App() {
     const tipo = vp.nome.replace(/\s*\d+(ml|l|kg|g|un)\b/gi, "").trim();
     vp.marcas.forEach(vm => {
       const inf = infoMarcaRA(vp, vm);
-      opts.push(<option key={vid = vp.id + "::" + vm} value={vp.id + "::" + vm}>{tipo} ({vm}){inf.min ? ` — ${fmt(inf.min)}` : ""}</option>);
+      opts.push(<option key={vp.id + "::" + vm} value={vp.id + "::" + vm}>{tipo} ({vm}){inf.min ? ` — ${fmt(inf.min)}` : ""}</option>);
     });
   });
   return opts;
