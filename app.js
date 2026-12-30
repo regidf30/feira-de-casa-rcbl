@@ -15,7 +15,7 @@ function FotoProduto({ prod, icone }) {
   }, [prod.id]);
   return url ? <img src={url} alt={prod.nome} onError={() => setUrl("")} className="h-24 w-full object-contain bg-white p-1 mb-1 brightness-105 contrast-105 saturate-125" loading="lazy" /> : <div className="text-3xl my-1">{icone}</div>;
 }
-const APP_VERSAO = "119";
+const APP_VERSAO = "120";
 const HOJE_ISO = () => new Date().toISOString().split("T")[0];
 const CHAVES_META = ["promo", "validades", "fontes", "datas"];
 function idadeDias(d) {
@@ -39,8 +39,8 @@ function lerPrecoMarca(prod, mercado, marca) {
 function chaveFamilia(p) {
   const n = (p?.nome || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   if (/condensado|creme de leite|leite em po|fermentado|chamyto/.test(n)) return "sub:" + p.id;
-  if (/14,5kg|facial|atum|oliva/.test(n)) return "sub:" + p.id;
-  const base = n.split(/[^a-z]+/).find(w => w.length >= 4 && !["posta", "pack", "leve", "tipo", "extra"].includes(w));
+  if (/14,5kg|facial|atum|oliva|toalha|aluminio|higienico/.test(n)) return "sub:" + p.id;
+  const base = n.split(/[^a-z]+/).find(w => w.length >= 4 && !["posta", "pack", "leve", "tipo", "extra", "papel"].includes(w));
   return (p?.categoria || "") + ":" + (base || p?.id || "");
 }function resolverVariacao(prod, marcaPedida, catLista) {
   if (!prod || !marcaPedida || !marcaPedida.includes("::")) return { prodAlvo: prod, marcaAlvo: marcaPedida };
@@ -365,33 +365,44 @@ function App() {
   const salvarNovoProduto = (e) => { e.preventDefault(); const num = parseFloat(String(formNovo.valor).replace(",", ".")); const marcas = formNovo.marcasTxt.split(",").map(m => m.trim()).filter(Boolean); if (!formNovo.nome.trim() || !marcas.length || !num || num <= 0) return; const id = "prod_" + Date.now(); const precos = { [formNovo.mercado]: { [marcas[0]]: num, promo: formNovo.promo ? [marcas[0]] : [], fontes: { [marcas[0]]: "voce" }, datas: { [marcas[0]]: HOJE_ISO() } } }; setCatalogo(prev => [...prev, { id, categoria: formNovo.categoria, nome: formNovo.nome.trim(), marcas, precos }]); setFormNovo({ nome: "", categoria: "Mercearia", marcasTxt: "", mercado: formNovo.mercado, valor: "", promo: true }); mostrarAviso("Produto cadastrado neste celular. O preço vale só para " + formNovo.mercado + "."); };
   const resetarDados = () => { localStorage.removeItem("rcbl_catalogo"); setCatalogo(sanearCatalogo(CATALOGO)); mostrarAviso("Catálogo restaurado."); };
   const ranking = useMemo(() => (RAS_DF[ra] || []).map(mercado => {
-    let total = 0, promos = 0, faltam = 0, estimados = 0;
+    let total = 0, promos = 0, reais = 0, faltam = 0, totalEstimado = 0;
     const itens = lista.map(item => {
       const prod = catalogo.find(p => p.id === item.id); if (!prod) return null;
-      let r = melhorPrecoProduto(prod, mercado, item.marca, catalogo);
-      if (!r) {
-        const refs = (RAS_DF[ra] || []).map(m2 => melhorPrecoProduto(prod, m2, item.marca, catalogo)).filter(Boolean);
-        if (refs.length) {
-          const media = refs.reduce((s, x) => s + x.preco, 0) / refs.length;
-          r = { preco: +media.toFixed(2), marcaUsada: refs[0].marcaUsada, fonte: "referencia", data: null, validoAte: null, emPromo: false };
-        }
+      const r = melhorPrecoProduto(prod, mercado, item.marca, catalogo);
+      if (r && fonteConfiavel(r.fonte)) {
+        if (r.emPromo) promos++;
+        reais++;
+        total += r.preco * item.qtd;
+        return { nome: prod.nome, qtd: item.qtd, ...r, sub: r.preco * item.qtd };
       }
-      if (!r) { faltam++; return { nome: prod.nome, marcaUsada: item.marca, qtd: item.qtd, preco: null, sub: 0, emPromo: false, validoAte: null, fonte: null, data: null }; }
-      if (r.emPromo) promos++; if (!fonteConfiavel(r.fonte)) estimados++;
-      total += r.preco * item.qtd;
-      return { nome: prod.nome, qtd: item.qtd, ...r, sub: r.preco * item.qtd };
+      faltam++;
+      const refs = (RAS_DF[ra] || []).map(m2 => melhorPrecoProduto(prod, m2, item.marca, catalogo)).filter(x => x && fonteConfiavel(x.fonte));
+      const mediaRef = refs.length ? +(refs.reduce((s, x) => s + x.preco, 0) / refs.length).toFixed(2) : null;
+      if (mediaRef) totalEstimado += mediaRef * item.qtd;
+      return { nome: prod.nome, marcaUsada: r ? r.marcaUsada : item.marca, qtd: item.qtd, preco: null, mediaRef, sub: 0, emPromo: false, validoAte: r ? r.validoAte : null, fonte: r ? r.fonte : null, data: r ? r.data : null };
     }).filter(Boolean);
-    return { mercado, total, promos, itens, faltam, estimados, completo: faltam === 0 && itens.length > 0 };
-  }).sort((a, b) => (a.estimados - b.estimados) || (b.completo - a.completo) || (a.faltam - b.faltam) || (a.total - b.total)), [lista, ra, catalogo]);
-  const compraMista = useMemo(() => { const mercados = RAS_DF[ra] || []; if (!mercados.length || !lista.length) return { total: 0, itens: [], semPreco: [] }; let total = 0; const semPreco = []; const itens = lista.map(item => { const prod = catalogo.find(p => p.id === item.id); if (!prod) return null; let best = null; mercados.forEach(mercado => { let r = melhorPrecoProduto(prod, mercado, item.marca, catalogo);
-      if (!r) {
-        const refs = (RAS_DF[ra] || []).map(m2 => melhorPrecoProduto(prod, m2, item.marca, catalogo)).filter(Boolean);
-        if (refs.length) {
-          const media = refs.reduce((s, x) => s + x.preco, 0) / refs.length;
-          r = { preco: +media.toFixed(2), marcaUsada: refs[0].marcaUsada, fonte: "referencia", data: null, validoAte: null, emPromo: false };
-        }
-      } if (r && (!best || r.preco < best.preco)) best = { nome: prod.nome, mercado, qtd: item.qtd, ...r, sub: r.preco * item.qtd }; }); if (!best) { semPreco.push(prod.nome); return null; } total += best.sub; return best; }).filter(Boolean); return { total, itens, semPreco }; }, [lista, ra, catalogo]);
-  const completos = ranking.filter(r => r.completo); const parciais = ranking.filter(r => r.itens.length > r.faltam); const melhor = completos[0] || parciais[0] || null; const mesmosItens = melhor ? ranking.filter(r => r.faltam === melhor.faltam && r.itens.length > r.faltam) : []; const pior = mesmosItens[mesmosItens.length - 1] || null; const economia = melhor && pior ? pior.total - melhor.total : 0; const economiaMista = melhor && melhor.completo && compraMista.semPreco.length === 0 ? melhor.total - compraMista.total : 0;
+    return { mercado, total, totalEstimado, promos, reais, itens, faltam, completo: reais === itens.length && itens.length > 0 };
+  }).sort((a, b) => (b.reais - a.reais) || (a.total - b.total)), [lista, ra, catalogo]);
+  const compraMista = useMemo(() => {
+    const mercados = RAS_DF[ra] || []; if (!mercados.length || !lista.length) return { total: 0, itens: [], semPreco: [] };
+    let total = 0; const semPreco = [];
+    const itens = lista.map(item => {
+      const prod = catalogo.find(p => p.id === item.id); if (!prod) return null;
+      let best = null;
+      mercados.forEach(mercado => {
+        const r = melhorPrecoProduto(prod, mercado, item.marca, catalogo);
+        if (r && fonteConfiavel(r.fonte) && (!best || r.preco < best.preco)) best = { nome: prod.nome, mercado, qtd: item.qtd, ...r, sub: r.preco * item.qtd };
+      });
+      if (!best) { semPreco.push(prod.nome); return null; }
+      total += best.sub; return best;
+    }).filter(Boolean);
+    return { total, itens, semPreco };
+  }, [lista, ra, catalogo]);
+  const melhor = ranking.find(r => r.reais > 0) || null;
+  const mesmosItens = melhor ? ranking.filter(r => r.reais === melhor.reais && r.reais > 0) : [];
+  const pior = mesmosItens[mesmosItens.length - 1] || null;
+  const economia = melhor && pior && pior.total > melhor.total ? pior.total - melhor.total : 0;
+  const economiaMista = melhor && melhor.reais > 0 && compraMista.itens.length === melhor.reais ? melhor.total - compraMista.total : 0;
   const enviarWhatsApp = (misto = false) => { if (!melhor) return; const tag = (it) => fonteConfiavel(it.fonte) ? "" : " (" + rotuloFonte(it.fonte) + ")"; let txt = `*Feira de Casa RCBL - ${ra}*\n\n`; let temEstimado = false; if (misto) { txt += `*Compra Mista - Total: ${fmt(compraMista.total)}*\n\n`; compraMista.itens.forEach(it => { if (!fonteConfiavel(it.fonte)) temEstimado = true; txt += `- ${it.qtd}x ${it.nome} (${it.marcaUsada}) -> *${it.mercado}*: ${fmt(it.sub)}${tag(it)}\n`; }); } else { txt += `*${melhor.mercado} - Total: ${fmt(melhor.total)}*\n\n`; melhor.itens.forEach(it => { if (!fonteConfiavel(it.fonte)) temEstimado = true; txt += `- ${it.qtd}x ${it.nome} (${it.marcaUsada}): ${fmt(it.sub)}${tag(it)}\n`; }); } if (temEstimado) txt += `\n_Preços marcados como estimado ou desatualizado não foram confirmados recentemente._\n`; navigator.clipboard.writeText(txt); mostrarAviso("Lista copiada!"); };
   const prodSelecionado = catalogo.find(p => p.id === formPreco.prodId) || catalogo[0];
 
@@ -697,17 +708,16 @@ function App() {
             <div ref={resumoRef} className="space-y-3">
               {!melhor && <div className="bg-amber-50 border border-amber-300 text-amber-900 p-4 rounded-2xl text-sm"><p className="font-extrabold">Ainda não dá para comparar</p><p className="text-xs mt-1">Nenhum mercado de {ra} tem preço para todos os itens da sua lista. Abra o ranking abaixo para ver o que falta em cada um.</p></div>}
               {melhor && <div className="bg-emerald-700 text-white p-4 rounded-2xl shadow-md">
-                <div className="flex justify-between items-center mb-1"><span className="text-xs uppercase font-bold text-emerald-200">{!melhor.completo ? "Melhor parcial (" + (melhor.itens.length - melhor.faltam) + "/" + melhor.itens.length + " itens) em" : (melhor.estimados > 0 ? "Melhor estimado em" : "Melhor em")} {ra}</span>{economia > 0 && <span className="bg-amber-400 text-emerald-950 text-xs font-extrabold px-2 py-0.5 rounded-full">{melhor.estimados > 0 ? "Economia estimada" : "Economia"} {fmt(economia)}</span>}</div>
+                <div className="flex justify-between items-center mb-1"><span className="text-xs uppercase font-bold text-emerald-200">{melhor.completo ? "Melhor em" : "Melhor parcial (" + melhor.reais + "/" + melhor.itens.length + " itens reais) em"} {ra}</span>{economia > 0 && <span className="bg-amber-400 text-emerald-950 text-xs font-extrabold px-2 py-0.5 rounded-full">Economia {fmt(economia)}</span>}</div>
                 <h3 className="text-xl font-black">{melhor.mercado}</h3>
                 <div className="flex justify-between items-end mt-1">
-                  <div><p className="text-2xl font-extrabold text-amber-300">{fmt(melhor.total)}</p><p className="text-xs text-emerald-100">{melhor.promos} oferta(s)</p></div>
+                  <div><p className="text-2xl font-extrabold text-amber-300">{fmt(melhor.total)}</p><p className="text-xs text-emerald-100">{melhor.reais} preço(s) confirmado(s) • {melhor.promos} em encarte</p></div>
                   <div className="flex gap-1.5"><a href={urlRota(melhor.mercado)} target="_blank" rel="noopener noreferrer" className="bg-amber-400 text-emerald-950 text-xs font-extrabold px-3 py-1.5 rounded-lg">📍 Rota</a><button onClick={() => enviarWhatsApp(false)} className="bg-white text-emerald-800 text-xs font-bold px-3 py-1.5 rounded-lg">Copiar</button></div>
                 </div>
-                {melhor.estimados > 0 && <p className="text-xs text-amber-200 font-bold mt-2">⚠️ {melhor.estimados} de {melhor.itens.length} preço(s) sem confirmação recente. Confira no mercado antes de decidir.</p>}
+                {melhor.faltam > 0 && <p className="text-xs text-amber-200 font-bold mt-2">⚠️ Faltam {melhor.faltam} item(ns) sem oferta neste mercado{melhor.totalEstimado > 0 ? " (média regional: ~" + fmt(melhor.totalEstimado) + ")" : ""}.</p>}
               </div>}
               {melhor && economiaMista > 0.05 && <div className="bg-amber-50 border border-amber-300 p-3 rounded-2xl"><div className="flex justify-between items-center"><div><p className="text-xs font-extrabold text-amber-800">CAÇADOR DE OFERTAS</p><p className="text-xs">Dividindo: <b>{fmt(compraMista.total)}</b> (-{fmt(economiaMista)})</p></div><button onClick={() => setVerMista(!verMista)} className="text-xs bg-amber-400 font-bold px-2.5 py-1.5 rounded-lg">{verMista ? "Ocultar" : "Ver"}</button></div>{verMista && <div className="mt-2 pt-2 border-t border-amber-200 space-y-1 text-xs">{compraMista.itens.map((it, i) => <div key={i} className="flex justify-between"><span className="truncate">{it.qtd}x {it.nome} ({it.marcaUsada})</span><span><b>{it.mercado}</b>: {fmt(it.sub)}</span></div>)}<button onClick={() => enviarWhatsApp(true)} className="mt-2 bg-emerald-700 text-white font-bold px-3 py-1 rounded-lg">Copiar Mista</button></div>}</div>}
-              <div className="bg-white p-4 rounded-2xl shadow-sm border space-y-2"><h3 className="font-bold text-sm">Ranking ({ra})</h3>{ranking.map((r, pos) => (<div key={r.mercado} className={`border rounded-xl ${r === melhor ? "border-emerald-500 bg-emerald-50/30" : ""}`}><button onClick={() => setAberto(aberto === r.mercado ? null : r.mercado)} className="w-full p-3 flex justify-between items-center text-left"><span className="font-bold text-sm">#{pos + 1} {r.mercado}</span><span className="font-extrabold text-sm">{r.completo ? fmt(r.total) : (r.itens.length > r.faltam ? <span>{fmt(r.total)} <span className="text-[11px] font-bold text-amber-700">({r.itens.length - r.faltam}/{r.itens.length} itens)</span></span> : <span className="text-xs text-slate-400">sem preços</span>)}</span></button>{aberto === r.mercado && <div className="px-3 pb-3 pt-2 border-t text-xs space-y-1">{r.itens.map((it, i) => <div key={i} className="flex justify-between"><span>{it.qtd}x {it.nome} ({it.marcaUsada})</span>{it.preco === null ? <span className="font-bold text-amber-700">sem preço</span> : <span className="font-bold text-right">{fmt(it.sub)}<span className="block text-[10px] font-semibold text-slate-400">{rotuloFonte(it.fonte)}{it.data ? " • " + it.data.split("-").reverse().join("/") : ""}{it.validoAte ? " • válido até " + it.validoAte.split("-").reverse().join("/") : ""}</span></span>}</div>)}</div>}</div>))}</div>
-            </div>
+              <div className="bg-white p-4 rounded-2xl shadow-sm border space-y-2"><h3 className="font-bold text-sm">Ranking ({ra})</h3>{ranking.map((r, pos) => (<div key={r.mercado} className={`border rounded-xl ${r === melhor ? "border-emerald-500 bg-emerald-50/30" : ""}`}><button onClick={() => setAberto(aberto === r.mercado ? null : r.mercado)} className="w-full p-3 flex justify-between items-center text-left"><span className="font-bold text-sm">#{pos + 1} {r.mercado}</span><span className="font-extrabold text-sm">{r.reais > 0 ? <span>{fmt(r.total)} <span className="text-[11px] font-bold text-emerald-700">({r.reais}/{r.itens.length} reais)</span></span> : <span className="text-xs font-semibold text-slate-400">sem ofertas hoje</span>}</span></button>{aberto === r.mercado && <div className="px-3 pb-3 pt-2 border-t text-xs space-y-1">{r.itens.map((it, i) => <div key={i} className="flex justify-between"><span>{it.qtd}x {it.nome} ({it.marcaUsada})</span>{it.preco === null ? <span className="text-right"><span className="font-bold text-amber-700">sem preço</span>{it.mediaRef && <span className="block text-[10px] text-slate-400">média DF: ~{fmt(it.mediaRef * it.qtd)}</span>}</span> : <span className="font-bold text-right">{fmt(it.sub)}<span className="block text-[10px] font-semibold text-slate-400">{rotuloFonte(it.fonte)}{it.data ? " • " + it.data.split("-").reverse().join("/") : ""}{it.validoAte ? " • válido até " + it.validoAte.split("-").reverse().join("/") : ""}</span></span>}</div>)}</div>}</div>))}</div>
           )}
         </div>
       )}
