@@ -39,3 +39,4 @@
 - [x] **Etapa 7A (Dia a Dia + Assai DF + FastStore Atacadao):** Selecao de loja Ceilandia no Dia a Dia e Assai, captura direta de PDFs e suporte a GraphQL FastStore (`edges`).
 - [x] **Etapa 7B (Coletor Local Residencial Ceilandia-DF):** Criado `scripts/robo_local_df.mjs` para ler Super Veneza Ceilandia e Tatico BSB direto do IP residencial do DF (contornando bloqueio Cloudflare de datacenter).
 - [x] **Etapa 8 (Vitrines Super Veneza + Tabloide Tatico Local):** Varredura de categorias OSuper (`promocoes`, `alimentos-basicos`, `acougue`, `laticinios`, `limpeza`) e rotas `/bsb/tabloide/` e `/bsb/ofertas/` no coletor local.
+- [x] **Etapa 8B (Retry Local + Subdominio Ceilandia Veneza + 8 Laminas Tatico):** Retry automatico contra HTTP 503, trava em `https://appsuperveneza.com` e leitura de ate 8 laminas do tabloide Tatico.

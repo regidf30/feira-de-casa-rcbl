@@ -33,17 +33,26 @@ async function extrairComGemini(conteudoBase64, mimeType, mercado) {
   const valPadrao = new Date(Date.now() + 4 * 86400000).toISOString().split("T")[0];
   const prompt = `Analise este catálogo/encarte de supermercado (${mercado}, Ceilândia-DF). Hoje é ${hoje}. Extraia TODOS os produtos reais com preço visível (promoção ou preço normal). Use produto_id de ${JSON.stringify(CATALOGO_IDS)} quando corresponder; senão "". JSON: [{"produto_id":"","produto_nome":"Nome completo e peso","categoria":"Mercearia","marca":"Marca","preco":12.99,"valido_ate":"${valPadrao}","em_promo":true}]`;
   const host = ["generativelanguage", "googleapis", "com"].join(".");
-  const r = await fetch(`https://${host}/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${GEMINI_KEY}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      generationConfig: { responseMimeType: "application/json", temperature: 0.1 },
-      contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: mimeType, data: conteudoBase64 } }] }]
-    })
-  });
-  if (!r.ok) { console.log("Gemini erro HTTP", r.status, (await r.text()).slice(0, 140)); return []; }
-  const j = await r.json();
-  try { return JSON.parse(j.candidates?.[0]?.content?.parts?.[0]?.text || "[]"); } catch { return []; }
+  const esperas =;
+  for (let t = 0; t <= esperas.length; t++) {
+    const r = await fetch(`https://${host}/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${GEMINI_KEY}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        generationConfig: { responseMimeType: "application/json", temperature: 0.1 },
+        contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: mimeType, data: conteudoBase64 } }] }]
+      })
+    });
+    if (r.ok) {
+      const j = await r.json();
+      try { return JSON.parse(j.candidates?.[0]?.content?.parts?.[0]?.text || "[]"); } catch { return []; }
+    }
+    console.log(`Gemini erro HTTP ${r.status}${t < esperas.length ? ` - tentando novamente em ${esperas[t]/1000}s` : ""}`);
+    if (t < esperas.length && [429, 500, 502, 503, 504].includes(r.status)) {
+      await new Promise(ok => setTimeout(ok, esperas[t]));
+    } else break;
+  }
+  return [];
 }
 
 async function gravarSupabase(itens, mercado) {
@@ -74,7 +83,7 @@ async function main() {
     console.log("Coletando Super Veneza Ceilândia (rede residencial DF)...");
     const p1 = await ctx.newPage();
     let textoVenezaTotal = "";
-    const rotasVeneza = ["/", "/promocoes", "/alimentos-basicos", "/acougue-aves-e-peixaria", "/laticinios", "/limpeza"];
+    const rotasVeneza = ["/", "/promocoes", "/alimentos-basicos", "/acougue-aves-e-peixaria", "/laticinios", "/mercearia", "/higiene-e-perfumaria", "/lavagem-de-roupas", "/cuidados-com-o-lar"];
     for (const rota of rotasVeneza) {
       await p1.goto("https://appsuperveneza.com" + rota, { waitUntil: "domcontentloaded", timeout: 25000 }).catch(() => {});
       await p1.waitForSelector('text=/R\$\s*\d/', { timeout: 6000 }).catch(() => {});
@@ -117,7 +126,7 @@ async function main() {
         console.log("Tatico gravados do PDF:", await gravarSupabase(itensT, "Tatico"));
       }
     }
-    for (const u of imgsTatico.slice(0, 4)) {
+    for (const u of imgsTatico.slice(0, 8)) {
       const rImg = await fetch(u);
       if (rImg.ok) {
         const b = Buffer.from(await rImg.arrayBuffer());
