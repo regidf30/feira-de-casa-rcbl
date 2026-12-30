@@ -29,3 +29,5 @@
 - [x] **Etapa 2 (Chromium Stealth + Loja DF):** Injecao de CEP Ceilandia-DF (`72215-110`) e selecao automatica de loja DF no Fort Atacadista, Assai e Super Veneza. *(Gate 2: Captura real confirmada do DF sem cair em outro estado)*
 - [x] **Etapa 3 (Coleta Ampla de Precos Normais e Promocionais):** Busca por lotes nas lojas online do DF (VTEX/OSuper) gravando precos normais (`em_promo: false`) e encartes (`em_promo: true`). *(Gate 3: Gravacao no Supabase sem erros HTTP)*
 - [x] **Etapa 4 (Consolidacao Final):** Revisao geral da documentacao e limpeza final.
+
+- **Auto-descoberta de modelo Gemini:** O robo consulta `/v1beta/models` antes de processar para selecionar dinamicamente o modelo Flash habilitado na chave (evitando HTTP 404).

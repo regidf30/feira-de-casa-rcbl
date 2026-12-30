@@ -44,11 +44,11 @@ const CATALOGO_REF = [
   { id: "creme_dental", nome: "Creme Dental 90g", categoria: "Higiene", marcas: ["Colgate", "Sorriso", "Oral-B"] }
 ];
 const FONTES_DF = [
-  { mercado: "Atacadão Dia a Dia", tipo: "wp", url: "https://" + ["diaadiaatacadista", "com", "br"].join(".") },
+  { mercado: "Atacadão Dia a Dia", tipo: "playwright", url: "https://" + ["diaadiaatacadista", "com", "br"].join(".") + "/ofertas" },
   { mercado: "Super Veneza", tipo: "playwright", url: "https://" + ["ceilandia", "appsuperveneza", "com"].join(".") + "/promocoes" },
   { mercado: "Fort Atacadista", tipo: "playwright", url: "https://" + ["www", "fortatacadista", "com", "br"].join(".") + "/encartes/df/brasilia/ceilandia-75" },
   { mercado: "Assaí Atacadista", tipo: "playwright", url: "https://" + ["www", "assai", "com", "br"].join(".") + "/ofertas/distrito-federal/assai-ceilandia" },
-  { mercado: "Tatico", tipo: "wp", url: "https://" + ["taticobaratotododia", "com", "br"].join(".") + "/bsb" },
+  { mercado: "Tatico", tipo: "playwright", url: "https://" + ["taticobaratotododia", "com", "br"].join(".") + "/bsb" },
   { mercado: "Atacadão", tipo: "playwright", url: "https://" + ["www", "atacadao", "com", "br"].join(".") + "/folhetos" }
 ];
 
@@ -96,6 +96,29 @@ async function extrairMidiasDaPagina(fonte) {
   } catch (e) { R(fonte.mercado).aviso = `página não abriu (${e.message})`; }
   if (R(fonte.mercado).aviso) console.log(`Aviso ${fonte.mercado}: ${R(fonte.mercado).aviso}`);
   const s3Fort = [...(html || "").matchAll(/https:\/\/osuper-ecommerce-fortatacadista[^"'\s>]+campanha[^"'\s>]+/gi)].map(m => m[0]); const imgBr = [...(html || "").matchAll(/url=([^&"'\s>]+)/gi)].map(m => { try { return decodeURIComponent(m[1]); } catch { return ""; } }).filter(u => /atacadao|encarte|tabloide/i.test(u)); return [...new Set([...s3Fort, ...imgBr, ...midias])].filter(u => !NAO_ENCARTE.test(u) && !/1200x630|compactada/i.test(u)).filter(u => /campanha|oferta|encarte|folheto|tabloide|jornal|promo|df|brasilia|ceilandia|taguatinga|uploads|media|assets/i.test(u)).slice(0, 8);
+}
+
+
+let MODELO_GEMINI_ATIVO = "";
+async function resolverModeloGemini() {
+  if (MODELO_GEMINI_ATIVO) return MODELO_GEMINI_ATIVO;
+  const host = ["generativelanguage", "googleapis", "com"].join(".");
+  try {
+    const r = await fetchTimeout(`https://${host}/v1beta/models?key=${GEMINI_KEY}`, {}, 15000);
+    if (r.ok) {
+      const d = await r.json();
+      const validos = (d.models || [])
+        .filter(m => (m.supportedGenerationMethods || []).includes("generateContent") && /flash/i.test(m.name))
+        .map(m => m.name.replace(/^models\//, ""));
+      console.log("Modelos Gemini Flash disponiveis:", validos.join(", "));
+      const pref = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash", "gemini-flash-latest"];
+      MODELO_GEMINI_ATIVO = pref.find(p => validos.includes(p)) || validos[0] || "gemini-2.0-flash";
+      console.log("Modelo Gemini selecionado:", MODELO_GEMINI_ATIVO);
+      return MODELO_GEMINI_ATIVO;
+    }
+  } catch (e) { console.log("Aviso listar modelos Gemini:", e.message); }
+  MODELO_GEMINI_ATIVO = "gemini-2.0-flash";
+  return MODELO_GEMINI_ATIVO;
 }
 
 async function chamarGemini(apiUrl, body) {
@@ -155,6 +178,14 @@ async function selecionarLojaDF(page, mercado) {
         await btnConfirm.click().catch(() => {});
         await page.waitForTimeout(1500);
       }
+    }
+    if (/Dia a Dia/i.test(mercado)) {
+      const selDf = page.locator('text=/Distrito Federal/i').first();
+      if (await selDf.isVisible({ timeout: 2000 }).catch(() => false)) await selDf.click().catch(() => {});
+      const selCei = page.locator('text=/Ceil[aâ]ndia/i').first();
+      if (await selCei.isVisible({ timeout: 2000 }).catch(() => false)) { await selCei.click().catch(() => {}); await page.waitForTimeout(1500); }
+      const btnVer = page.locator('text=/Ver ofertas/i').first();
+      if (await btnVer.isVisible({ timeout: 1500 }).catch(() => false)) { await btnVer.click().catch(() => {}); await page.waitForTimeout(1500); }
     }
     if (/Assa[ií]/i.test(mercado)) {
       const selUf = page.locator('text=/Distrito Federal/i').first();
@@ -238,7 +269,8 @@ async function analisarMidiaComGemini(midiaUrl, mercado) {
   const prompt = `Analise este encarte ou catálogo online de supermercado (${mercado}, Distrito Federal). Hoje é ${hoje}. Se não houver produtos de supermercado com preço real, retorne []. Extraia TODOS os produtos com preço real visível (tanto em promoção quanto preço normal de prateleira). Inclua "em_promo":true se estiver em oferta/desconto ou "em_promo":false se for preço regular. Se equivaler a algum item de ${JSON.stringify(CATALOGO_REF.map(c=>({id:c.id,nome:c.nome})))}, use o mesmo produto_id; senão, deixe produto_id vazio "". Formato JSON: [{"produto_id":"","produto_nome":"Nome completo e peso","categoria":"Mercearia","marca":"Marca","preco":12.99,"valido_ate":"YYYY-MM-DD"}]. Leia a validade no rodapé; se não houver, use "${padraoValidade}".`;
 
   const hostGoogle = ["generativelanguage", "googleapis", "com"].join(".");
-  const apiUrl = `https://${hostGoogle}/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_KEY}`;
+  const modelo = await resolverModeloGemini();
+  const apiUrl = `https://${hostGoogle}/v1beta/models/${modelo}:generateContent?key=${GEMINI_KEY}`;
   const body = JSON.stringify({
     generationConfig: { responseMimeType: "application/json", temperature: 0.1 },
     contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: mimeType, data: buf.toString("base64") } }] }]
@@ -312,7 +344,7 @@ const ESSENCIAIS_BUSCA = [
 ];
 const LOJAS_REGULARES = [
   { mercado: "Fort Atacadista", url: "https://" + ["www", "deliveryfort", "com", "br"].join(".") },
-  { mercado: "Super Veneza", url: "https://" + ["ceilandia", "appsuperveneza", "com"].join(".") },
+  { mercado: "Super Veneza", url: "https://" + ["ceilandia", "appsuperveneza", "com"].join(".") + "/promocoes" },
   { mercado: "Atacadão", url: "https://" + ["www", "atacadao", "com", "br"].join(".") }
 ];
 async function coletarPrecosRegulares() {
