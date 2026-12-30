@@ -359,7 +359,7 @@ const ESSENCIAIS_BUSCA = [
 ];
 const LOJAS_REGULARES = [
   { mercado: "Fort Atacadista", url: "https://" + ["www", "deliveryfort", "com", "br"].join(".") },
-  { mercado: "Super Veneza", url: "https://" + ["ceilandia", "appsuperveneza", "com"].join(".") + "/promocoes" },
+  { mercado: "Super Veneza", url: "https://" + ["ceilandia", "appsuperveneza", "com"].join(".") },
   { mercado: "Atacadão", url: "https://" + ["www", "atacadao", "com", "br"].join(".") }
 ];
 
@@ -373,7 +373,7 @@ function resumirJsonProdutos(txtJson) {
       const nome = p.productName || p.name || p.nome;
       const marca = p.brand || p.marca || "";
       const offer = p.items?.[0]?.sellers?.[0]?.commertialOffer || p;
-      const preco = Number(offer?.Price ?? offer?.price ?? offer?.preco ?? 0);
+      const preco = Number(offer?.promotionalPrice ?? offer?.Price ?? offer?.price ?? offer?.preco ?? 0);
       const lista = Number(offer?.ListPrice ?? offer?.listPrice ?? 0);
       if (nome && preco > 0) {
         const promoTag = lista > preco ? ` (De R$ ${lista.toFixed(2)} - PROMO)` : "";
@@ -399,7 +399,7 @@ async function coletarPrecosRegulares() {
         try {
           const u = res.url();
           const ct = res.headers()["content-type"] || "";
-          if (ct.includes("json") && /search|product|catalog|item|busca|graphql/i.test(u)) {
+          if (ct.includes("json") && /search|product|catalog|item|busca|graphql|osuper|offer|vitrine/i.test(u)) {
             const txtJson = await res.text();
             if (txtJson.length > 200 && /price|preco|valor|listPrice|productName/i.test(txtJson)) {
               const limpo = resumirJsonProdutos(txtJson);
@@ -419,7 +419,8 @@ async function coletarPrecosRegulares() {
             await inp.fill(termo);
             await inp.press("Enter");
           } else {
-            await p.goto(loja.url + "/busca?q=" + encodeURIComponent(termo), { waitUntil: "domcontentloaded", timeout: 14000 }).catch(() => {});
+            const rotaBusca = loja.url.includes("superveneza") ? ("/?search=" + encodeURIComponent(termo)) : ("/busca?q=" + encodeURIComponent(termo));
+            await p.goto(loja.url + rotaBusca, { waitUntil: "domcontentloaded", timeout: 14000 }).catch(() => {});
           }
           await p.waitForSelector('text=/R\$\s*\d/', { timeout: 5000 }).catch(() => {});
           await p.waitForTimeout(900);
