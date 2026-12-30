@@ -25,7 +25,7 @@
 
 ### Roadmap de Implementacao e Gates do Robo
 - [x] **Etapa 0 (Frontend v120):** Ranking baseado em precos reais e media regional apenas informativa. *(Gate 0: Aprovado no PWA)*
-- [x] **Etapa 1 (Estabilizacao Robo):** Modelo `gemini-2.5-flash`, janela de 14 min, leitura de encartes antes de buscas regulares e remocao de URLs bloqueadas (iFood). *(Gate 1: Sintaxe JS validada e push realizado)*
+- [x] **Etapa 1 (Estabilizacao Robo):** Modelo `gemini-3.5-flash-lite`, janela de 14 min, leitura de encartes antes de buscas regulares e remocao de URLs bloqueadas (iFood). *(Gate 1: Sintaxe JS validada e push realizado)*
 - [x] **Etapa 2 (Chromium Stealth + Loja DF):** Injecao de CEP Ceilandia-DF (`72215-110`) e selecao automatica de loja DF no Fort Atacadista, Assai e Super Veneza. *(Gate 2: Captura real confirmada do DF sem cair em outro estado)*
 - [x] **Etapa 3 (Coleta Ampla de Precos Normais e Promocionais):** Busca por lotes nas lojas online do DF (VTEX/OSuper) gravando precos normais (`em_promo: false`) e encartes (`em_promo: true`). *(Gate 3: Gravacao no Supabase sem erros HTTP)*
 - [x] **Etapa 4 (Consolidacao Final):** Revisao geral da documentacao e limpeza final.

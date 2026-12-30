@@ -111,7 +111,7 @@ async function resolverModeloGemini() {
         .filter(m => (m.supportedGenerationMethods || []).includes("generateContent") && /flash/i.test(m.name))
         .map(m => m.name.replace(/^models\//, ""));
       console.log("Modelos Gemini Flash disponiveis:", validos.join(", "));
-      const pref = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-3-flash-preview", "gemini-2.5-pro"];
+      const pref = ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3-flash-preview", "gemini-2.5-flash-lite"];
       MODELO_GEMINI_ATIVO = pref.find(p => validos.includes(p)) || validos[0] || "gemini-2.5-flash";
       console.log("Modelo Gemini selecionado:", MODELO_GEMINI_ATIVO);
       return MODELO_GEMINI_ATIVO;
@@ -119,7 +119,7 @@ async function resolverModeloGemini() {
       console.log("Aviso listar modelos HTTP", r.status, (await r.text()).slice(0, 150));
     }
   } catch (e) { console.log("Aviso listar modelos Gemini:", e.message); }
-  MODELO_GEMINI_ATIVO = "gemini-2.5-flash";
+  MODELO_GEMINI_ATIVO = "gemini-3.5-flash-lite";
   return MODELO_GEMINI_ATIVO;
 }
 
@@ -254,7 +254,7 @@ async function capturarComPlaywright(fonte) {
 async function analisarMidiaComGemini(midiaUrl, mercado) {
   let buf, mimeType;
   if (midiaUrl.startsWith("data:")) {
-    mimeType = "text/plain";
+    mimeType = (midiaUrl.match(/^data:([^;]+);/) || [])[1] || "text/plain";
     buf = Buffer.from(midiaUrl.split(",")[1], "base64");
   } else {
     try {
