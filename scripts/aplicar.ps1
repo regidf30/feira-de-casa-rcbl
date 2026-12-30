@@ -9,10 +9,12 @@ if ($erroNode -ne 0) { Write-Host "Erro ao executar patch!" -ForegroundColor Red
 
 node --check scripts/robo_ofertas.mjs
 $okRobo = $LASTEXITCODE
+node --check scripts/robo_local_df.mjs
+$okLocal = $LASTEXITCODE
 node -e "const fs=require('fs'),t=fs.readFileSync('app.js','utf8'); if(t.includes('\uFFFD')) process.exit(1);"
 $okApp = $LASTEXITCODE
 
-if ($okApp -eq 0 -and $okRobo -eq 0) {
+if ($okApp -eq 0 -and $okRobo -eq 0 -and $okLocal -eq 0) {
   Write-Host "GATE APROVADO: Arquivos validados! Enviando para o GitHub..." -ForegroundColor Green
   git add -A
   git commit -m "auto: atualizacao validada por gate"

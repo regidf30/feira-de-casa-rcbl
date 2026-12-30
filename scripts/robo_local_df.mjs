@@ -33,7 +33,7 @@ async function extrairComGemini(conteudoBase64, mimeType, mercado) {
   const valPadrao = new Date(Date.now() + 4 * 86400000).toISOString().split("T")[0];
   const prompt = `Analise este catálogo/encarte de supermercado (${mercado}, Ceilândia-DF). Hoje é ${hoje}. Extraia TODOS os produtos reais com preço visível (promoção ou preço normal). Use produto_id de ${JSON.stringify(CATALOGO_IDS)} quando corresponder; senão "". JSON: [{"produto_id":"","produto_nome":"Nome completo e peso","categoria":"Mercearia","marca":"Marca","preco":12.99,"valido_ate":"${valPadrao}","em_promo":true}]`;
   const host = ["generativelanguage", "googleapis", "com"].join(".");
-  const esperas =;
+  const esperas = [3000, 8000, 15000];
   for (let t = 0; t <= esperas.length; t++) {
     const r = await fetch(`https://${host}/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${GEMINI_KEY}`, {
       method: "POST",
