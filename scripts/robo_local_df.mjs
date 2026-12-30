@@ -55,6 +55,20 @@ async function extrairComGemini(conteudoBase64, mimeType, mercado) {
   return [];
 }
 
+
+function normalizarCategoriaRobo(cat) {
+  const s = String(cat || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+  if (/horti|fruta|verdura|legume|flv/.test(s)) return "Hortifrúti";
+  if (/carne|acougue|ave|frango|peix|frio|embutido|suin|bovin|congelad/.test(s)) return "Carnes e Frios";
+  if (/laticin|leite|queijo|iogurte|manteiga/.test(s)) return "Laticínios";
+  if (/padaria|pao|matina|biscoit|confeit/.test(s)) return "Padaria";
+  if (/bebida|vinho|espumante|cerveja|suco|refri/.test(s)) return "Bebidas";
+  if (/limpeza|lar|lavagem|detergente|sabao/.test(s)) return "Limpeza";
+  if (/higiene|perfumaria|pessoal|banho/.test(s)) return "Higiene";
+  if (/mercearia|cesta|basico|alimento|grao|massa/.test(s)) return "Mercearia";
+  return "Outros";
+}
+
 async function gravarSupabase(itens, mercado) {
   let okCount = 0;
   for (const it of itens) {
@@ -62,7 +76,7 @@ async function gravarSupabase(itens, mercado) {
     const nome = ref ? ref.nome : String(it.produto_nome || "").trim();
     const pid = ref ? ref.id : ("enc_" + nome.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "_").slice(0, 42));
     if (!nome || !it.preco || Number(it.preco) <= 0) continue;
-    const payload = { produto_id: pid, produto_nome: nome, categoria: it.categoria || "Mercearia", marca: String(it.marca || "Diversos").trim(), mercado, preco: Number(it.preco), valido_ate: it.valido_ate, em_promo: Boolean(it.em_promo) };
+    const payload = { produto_id: pid, produto_nome: nome, categoria: normalizarCategoriaRobo(it.categoria), marca: String(it.marca || "Diversos").trim(), mercado, preco: Number(it.preco), valido_ate: it.valido_ate, em_promo: Boolean(it.em_promo) };
     const res = await fetch(`${SB_URL}/rest/v1/ofertas?on_conflict=produto_id,marca,mercado`, {
       method: "POST",
       headers: { apikey: SB_KEY, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" },

@@ -41,3 +41,4 @@
 - [x] **Etapa 8 (Vitrines Super Veneza + Tabloide Tatico Local):** Varredura de categorias OSuper (`promocoes`, `alimentos-basicos`, `acougue`, `laticinios`, `limpeza`) e rotas `/bsb/tabloide/` e `/bsb/ofertas/` no coletor local.
 - [x] **Etapa 8B (Retry Local + Subdominio Ceilandia Veneza + 8 Laminas Tatico):** Retry automatico contra HTTP 503, trava em `https://appsuperveneza.com` e leitura de ate 8 laminas do tabloide Tatico.
 - [x] **Etapa 9A (Normalizacao das 9 Categorias Oficiais no Frontend v122):** Unificacao automatica de variantes (`Hortifrúti`, `Carnes e Frios`, `Mercearia`, `Laticínios`, `Padaria`, `Bebidas`, `Limpeza`, `Higiene`, `Outros`) na interface do PWA.
+- [x] **Etapa 9B (Normalizacao de Categorias nos Robos):** `robo_ofertas.mjs` e `robo_local_df.mjs` gravam no Supabase usando exclusivamente as 9 categorias oficiais do projeto.

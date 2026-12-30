@@ -333,6 +333,20 @@ async function analisarMidiaComGemini(midiaUrl, mercado) {
   } catch (e) { console.log("Resposta da IA ilegível:", e.message); return { itens: [], falhou: true }; }
 }
 
+
+function normalizarCategoriaRobo(cat) {
+  const s = String(cat || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+  if (/horti|fruta|verdura|legume|flv/.test(s)) return "Hortifrúti";
+  if (/carne|acougue|ave|frango|peix|frio|embutido|suin|bovin|congelad/.test(s)) return "Carnes e Frios";
+  if (/laticin|leite|queijo|iogurte|manteiga/.test(s)) return "Laticínios";
+  if (/padaria|pao|matina|biscoit|confeit/.test(s)) return "Padaria";
+  if (/bebida|vinho|espumante|cerveja|suco|refri/.test(s)) return "Bebidas";
+  if (/limpeza|lar|lavagem|detergente|sabao/.test(s)) return "Limpeza";
+  if (/higiene|perfumaria|pessoal|banho/.test(s)) return "Higiene";
+  if (/mercearia|cesta|basico|alimento|grao|massa/.test(s)) return "Mercearia";
+  return "Outros";
+}
+
 async function salvarNoSupabase(itens, mercado) {
   const hojeStr = new Date().toISOString().split("T")[0];
   for (const it of itens) {
