@@ -35,3 +35,4 @@
 - [x] **Etapa 5A (Compactacao JSON VTEX/Atacadao):** Extrator resumido de JSON de catalogo (`productName`, `brand`, `Price`, `ListPrice`) para enviar todos os 20 termos de busca sem estourar o limite de caracteres.
 - [x] **Etapa 5B (Captura DOM e Fatias Verticais de Encartes):** Extracao direta de imagens grandes de encarte (`>= 500px`) do DOM renderizado e captura multi-faixa para Tatico, Dia a Dia e Assai.
 - [x] **Etapa 5C (Super Veneza Ceilandia / Plataforma OSuper):** Interceptacao de JSONs OSuper/GraphQL e rota de busca `?search=` na loja de Ceilandia.
+- [x] **Etapa 6 (Log de Diagnostico de Tela e Links):** Impressao da URL final, amostra de 250 caracteres de texto visivel e links PDF/DOM no log do robo.

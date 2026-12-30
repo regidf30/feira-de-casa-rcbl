@@ -245,7 +245,12 @@ async function capturarComPlaywright(fonte) {
     const txtVisivel = await page.evaluate(() => document.body.innerText || "");
     const linhasPreco = txtVisivel.split("\n").map(l => l.trim()).filter(Boolean);
     const blocoTxt = linhasPreco.join(" | ").slice(0, 24000);
-    console.log(fonte.mercado + ": texto capturado = " + blocoTxt.length + " chars | imgsHD = " + imgsHd.length + " | imgsDOM = " + imgsDom.length);
+        console.log(fonte.mercado + ": texto capturado = " + blocoTxt.length + " chars | imgsHD = " + imgsHd.length + " | imgsDOM = " + imgsDom.length);
+    const linksPdf = await page.evaluate(() => [...document.querySelectorAll('a[href*=".pdf" i], iframe[src*=".pdf" i]')].map(e => e.href || e.src).filter(Boolean));
+    console.log("  [DIAG " + fonte.mercado + "] URL final:", page.url());
+    console.log("  [DIAG " + fonte.mercado + "] Amostra texto (250c):", blocoTxt.slice(0, 250));
+    if (linksPdf.length) console.log("  [DIAG " + fonte.mercado + "] PDFs:", [...new Set(linksPdf)].slice(0, 4).join(" | "));
+    if (imgsDom.length) console.log("  [DIAG " + fonte.mercado + "] ImgsDOM:", [...new Set(imgsDom)].slice(0, 3).join(" | "));
 
     if (/R\$\s*\d/.test(blocoTxt) && blocoTxt.length > 400) {
       capturas.push("data:text/plain;base64," + Buffer.from(blocoTxt).toString("base64"));
@@ -429,7 +434,12 @@ async function coletarPrecosRegulares() {
         }
       } catch {} finally { await p.close().catch(() => {}); }
       const brutoTotal = (jsonCapturados.join("\n") + "\n" + textoLojas).trim();
-      console.log(`Regulares ${loja.mercado}: ${textoLojas.length} chars tela | ${jsonCapturados.length} JSON(s) API`);
+            console.log(`Regulares ${loja.mercado}: ${textoLojas.length} chars tela | ${jsonCapturados.length} JSON(s) API`);
+      if (!brutoTotal.length) {
+        console.log(`  [DIAG Regulares ${loja.mercado}] Nenhum dado capturado na URL: ${loja.url}`);
+      } else {
+        console.log(`  [DIAG Regulares ${loja.mercado}] Amostra (220c): ${brutoTotal.slice(0, 220).replace(/\s+/g, " ")}`);
+      }
       if (brutoTotal.length > 250) {
         const fatias = [brutoTotal.slice(0, 22000)];
         if (brutoTotal.length > 22000) fatias.push(brutoTotal.slice(22000, 44000));
