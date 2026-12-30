@@ -232,10 +232,20 @@ async function capturarComPlaywright(fonte) {
       }
     }
 
+        const imgsDom = await page.evaluate(() => {
+      return [...document.querySelectorAll("img")]
+        .filter(im => (im.naturalWidth >= 500 && im.naturalHeight >= 500) || (im.width >= 450 && im.height >= 450))
+        .map(im => im.currentSrc || im.src)
+        .filter(u => u && /^https?:\/\//.test(u) && !/logo|icon|banner-desktop|banner-mobile|banner-tablet|natal|ano-novo|fim-de-ano|cartao|passai/i.test(u));
+    });
+    for (const uImg of [...new Set(imgsDom)].slice(0, 4)) {
+      if (!imgsHd.includes(uImg)) capturas.push(uImg);
+    }
+
     const txtVisivel = await page.evaluate(() => document.body.innerText || "");
     const linhasPreco = txtVisivel.split("\n").map(l => l.trim()).filter(Boolean);
     const blocoTxt = linhasPreco.join(" | ").slice(0, 24000);
-    console.log(fonte.mercado + ": texto capturado = " + blocoTxt.length + " chars | imgsHD = " + imgsHd.length);
+    console.log(fonte.mercado + ": texto capturado = " + blocoTxt.length + " chars | imgsHD = " + imgsHd.length + " | imgsDOM = " + imgsDom.length);
 
     if (/R\$\s*\d/.test(blocoTxt) && blocoTxt.length > 400) {
       capturas.push("data:text/plain;base64," + Buffer.from(blocoTxt).toString("base64"));
@@ -244,8 +254,11 @@ async function capturarComPlaywright(fonte) {
       capturas.push(...imgsHd.slice(0, 4));
     }
     if (!capturas.length) {
-      const shot = await page.screenshot({ type: "jpeg", quality: 88, clip: { x: 0, y: 120, width: 1440, height: 1500 } });
-      capturas.push("data:image/jpeg;base64," + shot.toString("base64"));
+      const altTotal = await page.evaluate(() => Math.min(document.body.scrollHeight || 3000, 4800));
+      for (let y = 120; y < altTotal && capturas.length < 3; y += 1550) {
+        const shot = await page.screenshot({ type: "jpeg", quality: 88, clip: { x: 0, y, width: 1366, height: 1550 } });
+        capturas.push("data:image/jpeg;base64," + shot.toString("base64"));
+      }
     }
   } catch (e) { R(fonte.mercado).aviso = "Chromium erro: " + e.message.slice(0, 80); console.log("Aviso " + fonte.mercado + ":", e.message); }
   finally { await browser.close(); }

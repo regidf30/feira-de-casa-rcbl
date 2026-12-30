@@ -33,3 +33,4 @@
 - **Auto-descoberta de modelo Gemini:** O robo consulta `/v1beta/models` antes de processar para selecionar dinamicamente o modelo Flash habilitado na chave (evitando HTTP 404).
 
 - [x] **Etapa 5A (Compactacao JSON VTEX/Atacadao):** Extrator resumido de JSON de catalogo (`productName`, `brand`, `Price`, `ListPrice`) para enviar todos os 20 termos de busca sem estourar o limite de caracteres.
+- [x] **Etapa 5B (Captura DOM e Fatias Verticais de Encartes):** Extracao direta de imagens grandes de encarte (`>= 500px`) do DOM renderizado e captura multi-faixa para Tatico, Dia a Dia e Assai.
