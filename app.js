@@ -15,7 +15,7 @@ function FotoProduto({ prod, icone }) {
   }, [prod.id]);
   return url ? <img src={url} alt={prod.nome} onError={() => setUrl("")} className="h-24 w-full object-contain bg-white p-1 mb-1 brightness-105 contrast-105 saturate-125" loading="lazy" /> : <div className="text-3xl my-1">{icone}</div>;
 }
-const APP_VERSAO = "132";
+const APP_VERSAO = "133";
 
 const normalizarCategoria = (cat) => {
   const s = String(cat || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
@@ -126,7 +126,7 @@ function App() {
     if (!listaNuvem || !listaNuvem.length) return;
     setCatalogo(prev => {
       let base = [...prev];
-      listaNuvem.forEach(of => {
+      listaNuvem.forEach(of => { if (/5\s*kg/i.test(of.produto_nome || "") && Number(of.preco) < 10) return;
         const nOf = normTxt(of.produto_nome || ""); const mapBase = of.produto_id.startsWith("enc_") ? (/arroz.*5\s*kg/.test(nOf) ? "arroz" : /feijao.*carioca.*1\s*kg/.test(nOf) ? "feijao" : /feijao.*preto.*1\s*kg/.test(nOf) ? "feijao_preto" : /cafe.*500\s*g/.test(nOf) ? "cafe" : /oleo.*canola/.test(nOf) ? "oleo_canola" : /oleo.*girassol/.test(nOf) ? "oleo_girassol" : /oleo.*soja.*900/.test(nOf) ? "oleo" : /acucar.*5\s*kg/.test(nOf) ? "acucar" : /leite.*zero.*lactose.*1\s*l/.test(nOf) ? "leite_zero" : /leite.*desnatado.*1\s*l/.test(nOf) ? "leite_desnatado" : /leite.*(integral|uht).*1\s*l/.test(nOf) && !/condensado|po|fermentado|creme/.test(nOf) ? "leite" : "") : ""; const pesoIncompativel = p => { const np = normTxt(p.nome); if (/5\s*kg/.test(np) && (/\b[12]\s*kg/.test(nOf) || Number(of.preco) < 10)) return true; if (/\b1\s*kg/.test(np) && /\b(2|5)\s*kg/.test(nOf)) return true; if (/500\s*g/.test(np) && /\b(250|1000)\s*g|\b1\s*kg/.test(nOf)) return true; return false; }; const idx = base.findIndex(p => !pesoIncompativel(p) && (p.id === of.produto_id || (mapBase && p.id === mapBase) || (of.produto_nome && normTxt(p.nome) === nOf)));
         if (idx > -1) {
           const p = { ...base[idx], precos: { ...base[idx].precos } };
