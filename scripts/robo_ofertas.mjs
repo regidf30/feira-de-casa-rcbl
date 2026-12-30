@@ -235,7 +235,7 @@ async function analisarMidiaComGemini(midiaUrl, mercado) {
 
   const hoje = new Date().toISOString().split("T")[0];
   const padraoValidade = new Date(Date.now() + 3 * 86400000).toISOString().split("T")[0];
-  const prompt = `Analise este encarte de supermercado (${mercado}, Distrito Federal). Hoje é ${hoje}. Se não for encarte/oferta de supermercado, retorne []. Extraia TODOS os produtos em oferta visíveis no encarte. Se equivaler a algum item de ${JSON.stringify(CATALOGO_REF.map(c=>({id:c.id,nome:c.nome})))}, use o mesmo produto_id; senão, deixe produto_id vazio "". Formato JSON: [{"produto_id":"","produto_nome":"Nome completo e peso","categoria":"Mercearia","marca":"Marca","preco":12.99,"valido_ate":"YYYY-MM-DD"}]. Leia a validade no rodapé; se não houver, use "${padraoValidade}".`;
+  const prompt = `Analise este encarte ou catálogo online de supermercado (${mercado}, Distrito Federal). Hoje é ${hoje}. Se não houver produtos de supermercado com preço real, retorne []. Extraia TODOS os produtos com preço real visível (tanto em promoção quanto preço normal de prateleira). Inclua "em_promo":true se estiver em oferta/desconto ou "em_promo":false se for preço regular. Se equivaler a algum item de ${JSON.stringify(CATALOGO_REF.map(c=>({id:c.id,nome:c.nome})))}, use o mesmo produto_id; senão, deixe produto_id vazio "". Formato JSON: [{"produto_id":"","produto_nome":"Nome completo e peso","categoria":"Mercearia","marca":"Marca","preco":12.99,"valido_ate":"YYYY-MM-DD"}]. Leia a validade no rodapé; se não houver, use "${padraoValidade}".`;
 
   const hostGoogle = ["generativelanguage", "googleapis", "com"].join(".");
   const apiUrl = `https://${hostGoogle}/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_KEY}`;
@@ -303,7 +303,13 @@ function imprimirResumo() {
   if (!total) console.log("::warning::Nenhuma oferta foi gravada nesta execução.");
 }
 
-const ESSENCIAIS_BUSCA = ["oleo de soja 900ml", "leite zero lactose 1l", "oleo de canola 900ml", "arroz branco 5kg", "feijao carioca 1kg", "cafe torrado 500g", "leite integral 1l"];
+const ESSENCIAIS_BUSCA = [
+  "arroz branco 5kg", "feijao 1kg", "oleo 900ml", "azeite 500ml",
+  "cafe 500g", "acucar 5kg", "macarrao 500g", "molho de tomate",
+  "leite 1l", "requeijao", "queijo mucarela", "manteiga 200g",
+  "ovos", "peito de frango 1kg", "carne moida", "linguica",
+  "sabao em po", "detergente 500ml", "agua sanitaria 2l", "papel higienico"
+];
 const LOJAS_REGULARES = [
   { mercado: "Fort Atacadista", url: "https://" + ["www", "deliveryfort", "com", "br"].join(".") },
   { mercado: "Super Veneza", url: "https://" + ["ceilandia", "appsuperveneza", "com"].join(".") },
@@ -312,37 +318,58 @@ const LOJAS_REGULARES = [
 async function coletarPrecosRegulares() {
   let pw; try { pw = await import("playwright"); } catch { return; }
   const valReg = new Date(Date.now() + 7 * 86400000).toISOString().split("T")[0];
-  const browser = await pw.chromium.launch({ headless: true });
+  const { browser, ctx } = await abrirNavegadorDF(pw);
   try {
-    const ctx = await browser.newContext({ viewport: { width: 1280, height: 1200 }, locale: "pt-BR" });
-    await ctx.addInitScript(() => { try { localStorage.setItem("cep", "72210000"); localStorage.setItem("postalCode", "72210-000"); } catch {} });
     await ctx.route("**/*", r => ["font", "media"].includes(r.request().resourceType()) ? r.abort() : r.continue());
     for (const loja of LOJAS_REGULARES) {
       if (estourouTempo()) break;
       const p = await ctx.newPage();
       let textoLojas = "";
+      const jsonCapturados = [];
+      p.on("response", async (res) => {
+        try {
+          const u = res.url();
+          const ct = res.headers()["content-type"] || "";
+          if (ct.includes("json") && /search|product|catalog|item|busca|graphql/i.test(u)) {
+            const txtJson = await res.text();
+            if (txtJson.length > 300 && /price|preco|valor|listPrice/i.test(txtJson)) {
+              jsonCapturados.push(txtJson.slice(0, 6000));
+            }
+          }
+        } catch {}
+      });
       try {
-        await p.goto(loja.url, { waitUntil: "domcontentloaded", timeout: 18000 });
+        await p.goto(loja.url, { waitUntil: "domcontentloaded", timeout: 22000 });
         await selecionarLojaDF(p, loja.mercado);
         for (const termo of ESSENCIAIS_BUSCA) {
           if (estourouTempo()) break;
-          const q = loja.url.includes("ifood") ? `${loja.mercado} ${termo}` : termo;
           const inp = p.locator('input[type="search"], input[placeholder*="busc" i], input[placeholder*="procur" i], input[placeholder*="encontr" i]').first();
           if (await inp.isVisible({ timeout: 2000 }).catch(() => false)) {
-            await inp.fill(q); await inp.press("Enter");
+            await inp.fill("");
+            await inp.fill(termo);
+            await inp.press("Enter");
           } else {
-            await p.goto(loja.url + "/busca?q=" + encodeURIComponent(q), { waitUntil: "domcontentloaded", timeout: 14000 }).catch(() => {});
+            await p.goto(loja.url + "/busca?q=" + encodeURIComponent(termo), { waitUntil: "domcontentloaded", timeout: 14000 }).catch(() => {});
           }
-          await p.waitForSelector('text=/R\\$\\s*\\d/', { timeout: 5000 }).catch(() => {});
-          const txt = await p.evaluate(() => (document.body.innerText || "").split("\n").map(l => l.trim()).filter(Boolean).join(" | ").slice(0, 3000));
+          await p.waitForSelector('text=/R\$\s*\d/', { timeout: 5000 }).catch(() => {});
+          await p.waitForTimeout(900);
+          const txt = await p.evaluate(() => (document.body.innerText || "").split("\n").map(l => l.trim()).filter(Boolean).join(" | ").slice(0, 2200));
           if (/R\$\s*\d/.test(txt)) textoLojas += `\n[BUSCA: ${termo}] ${txt}`;
         }
       } catch {} finally { await p.close().catch(() => {}); }
-      console.log(`Regulares ${loja.mercado}: ${textoLojas.length} chars capturados`);
-      if (textoLojas.length > 200) {
-        const b64 = "data:text/plain;base64," + Buffer.from(textoLojas.slice(0, 22000)).toString("base64");
-        const { itens } = await analisarMidiaComGemini(b64, loja.mercado);
-        if (itens.length) await salvarNoSupabase(itens.map(i => ({ ...i, valido_ate: valReg, em_promo: false })), loja.mercado);
+      const brutoTotal = (jsonCapturados.join("\n") + "\n" + textoLojas).trim();
+      console.log(`Regulares ${loja.mercado}: ${textoLojas.length} chars tela | ${jsonCapturados.length} JSON(s) API`);
+      if (brutoTotal.length > 250) {
+        const fatias = [brutoTotal.slice(0, 22000)];
+        if (brutoTotal.length > 22000) fatias.push(brutoTotal.slice(22000, 44000));
+        for (const fatia of fatias) {
+          if (estourouTempo()) break;
+          const b64 = "data:text/plain;base64," + Buffer.from(fatia).toString("base64");
+          const { itens } = await analisarMidiaComGemini(b64, loja.mercado);
+          if (itens.length) {
+            await salvarNoSupabase(itens.map(i => ({ ...i, valido_ate: i.valido_ate || valReg, em_promo: Boolean(i.em_promo) })), loja.mercado);
+          }
+        }
       }
     }
   } finally { await browser.close(); }
