@@ -31,3 +31,5 @@
 - [x] **Etapa 4 (Consolidacao Final):** Revisao geral da documentacao e limpeza final.
 
 - **Auto-descoberta de modelo Gemini:** O robo consulta `/v1beta/models` antes de processar para selecionar dinamicamente o modelo Flash habilitado na chave (evitando HTTP 404).
+
+- [x] **Etapa 5A (Compactacao JSON VTEX/Atacadao):** Extrator resumido de JSON de catalogo (`productName`, `brand`, `Price`, `ListPrice`) para enviar todos os 20 termos de busca sem estourar o limite de caracteres.

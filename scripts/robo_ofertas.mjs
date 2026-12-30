@@ -349,6 +349,28 @@ const LOJAS_REGULARES = [
   { mercado: "Super Veneza", url: "https://" + ["ceilandia", "appsuperveneza", "com"].join(".") + "/promocoes" },
   { mercado: "Atacadão", url: "https://" + ["www", "atacadao", "com", "br"].join(".") }
 ];
+
+function resumirJsonProdutos(txtJson) {
+  try {
+    const data = JSON.parse(txtJson);
+    const arr = Array.isArray(data) ? data : (data?.products || data?.data?.products || data?.items || []);
+    if (!Array.isArray(arr) || !arr.length) return "";
+    const linhas = [];
+    for (const p of arr) {
+      const nome = p.productName || p.name || p.nome;
+      const marca = p.brand || p.marca || "";
+      const offer = p.items?.[0]?.sellers?.[0]?.commertialOffer || p;
+      const preco = Number(offer?.Price ?? offer?.price ?? offer?.preco ?? 0);
+      const lista = Number(offer?.ListPrice ?? offer?.listPrice ?? 0);
+      if (nome && preco > 0) {
+        const promoTag = lista > preco ? ` (De R$ ${lista.toFixed(2)} - PROMO)` : "";
+        linhas.push(`${nome} | Marca: ${marca} | R$ ${preco.toFixed(2)}${promoTag}`);
+      }
+    }
+    return linhas.join("\n");
+  } catch { return ""; }
+}
+
 async function coletarPrecosRegulares() {
   let pw; try { pw = await import("playwright"); } catch { return; }
   const valReg = new Date(Date.now() + 7 * 86400000).toISOString().split("T")[0];
@@ -366,8 +388,9 @@ async function coletarPrecosRegulares() {
           const ct = res.headers()["content-type"] || "";
           if (ct.includes("json") && /search|product|catalog|item|busca|graphql/i.test(u)) {
             const txtJson = await res.text();
-            if (txtJson.length > 300 && /price|preco|valor|listPrice/i.test(txtJson)) {
-              jsonCapturados.push(txtJson.slice(0, 6000));
+            if (txtJson.length > 200 && /price|preco|valor|listPrice|productName/i.test(txtJson)) {
+              const limpo = resumirJsonProdutos(txtJson);
+              jsonCapturados.push(limpo || txtJson.slice(0, 2500));
             }
           }
         } catch {}
