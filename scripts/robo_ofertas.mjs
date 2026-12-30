@@ -53,7 +53,7 @@ const FONTES_DF = [
 ];
 
 const INICIO = Date.now();
-const MAX_TEMPO_MS = 8.5 * 60 * 1000;
+const MAX_TEMPO_MS = 14 * 60 * 1000;
 const estourouTempo = () => Date.now() - INICIO > MAX_TEMPO_MS;
 const dormir = ms => new Promise(r => setTimeout(r, ms));
 const resumo = {};
@@ -190,7 +190,7 @@ async function analisarMidiaComGemini(midiaUrl, mercado) {
   const prompt = `Analise este encarte de supermercado (${mercado}, Distrito Federal). Hoje é ${hoje}. Se não for encarte/oferta de supermercado, retorne []. Extraia TODOS os produtos em oferta visíveis no encarte. Se equivaler a algum item de ${JSON.stringify(CATALOGO_REF.map(c=>({id:c.id,nome:c.nome})))}, use o mesmo produto_id; senão, deixe produto_id vazio "". Formato JSON: [{"produto_id":"","produto_nome":"Nome completo e peso","categoria":"Mercearia","marca":"Marca","preco":12.99,"valido_ate":"YYYY-MM-DD"}]. Leia a validade no rodapé; se não houver, use "${padraoValidade}".`;
 
   const hostGoogle = ["generativelanguage", "googleapis", "com"].join(".");
-  const apiUrl = `https://${hostGoogle}/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${GEMINI_KEY}`;
+  const apiUrl = `https://${hostGoogle}/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_KEY}`;
   const body = JSON.stringify({
     generationConfig: { responseMimeType: "application/json", temperature: 0.1 },
     contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: mimeType, data: buf.toString("base64") } }] }]
@@ -259,10 +259,7 @@ const ESSENCIAIS_BUSCA = ["oleo de soja 900ml", "leite zero lactose 1l", "oleo d
 const LOJAS_REGULARES = [
   { mercado: "Fort Atacadista", url: "https://" + ["www", "deliveryfort", "com", "br"].join(".") },
   { mercado: "Super Veneza", url: "https://" + ["ceilandia", "appsuperveneza", "com"].join(".") },
-  { mercado: "Atacadão", url: "https://" + ["www", "atacadao", "com", "br"].join(".") },
-  { mercado: "Atacadão Dia a Dia", url: "https://" + ["www", "ifood", "com", "br"].join(".") + "/delivery/brasilia-df" },
-  { mercado: "Assaí Atacadista", url: "https://" + ["www", "ifood", "com", "br"].join(".") + "/delivery/brasilia-df" },
-  { mercado: "Tatico", url: "https://" + ["www", "ifood", "com", "br"].join(".") + "/delivery/brasilia-df" }
+  { mercado: "Atacadão", url: "https://" + ["www", "atacadao", "com", "br"].join(".") }
 ];
 async function coletarPrecosRegulares() {
   let pw; try { pw = await import("playwright"); } catch { return; }
@@ -306,7 +303,6 @@ async function coletarPrecosRegulares() {
   if (!SB_KEY) { console.error("SUPABASE_SECRET_KEY ausente."); process.exit(1); }
   if (!GEMINI_KEY) { console.error("GEMINI_API_KEY ausente."); process.exit(1); }
   await verificarBanco();
-  await coletarPrecosRegulares();
   for (const fonte of FONTES_DF) {
     console.log("Verificando encartes de:", fonte.mercado);
     R(fonte.mercado);
@@ -332,6 +328,7 @@ async function coletarPrecosRegulares() {
     console.log(`Mídias encontradas (${fonte.mercado}):`, midias.length);
     await processarImagens(fonte, midias);
   }
+  await coletarPrecosRegulares();
   imprimirResumo();
 }
 main();

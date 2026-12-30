@@ -10,3 +10,22 @@
 - **UTF-8 PowerShell:** Sempre ler e gravar arquivos de texto/código no PowerShell usando [System.IO.File] com UTF8Encoding(\False) (nunca Get-Content sem -Encoding UTF8) para não corromper emojis ou acentos.
 
 - **Ponto de Retomada Automatico:** Sempre que finalizar uma etapa ou fix do projeto, incluir no proprio comando PowerShell a atualizacao do arquivo local 'frase para lembrar onde paramos.txt' (ignorado no Git) e abri-lo no Bloco de Notas.
+
+## Protocolo de Execucao e Verificacao por Etapas (Atualizado em 29/12/2026)
+
+### Regra de Ouro
+- Nenhuma etapa avanca sem passar pelo seu **Portao de Verificacao (Gate)** tecnico.
+- Nao inventar regras ou fallbacks artificiais fora da normalidade dos dados reais.
+- **REGRAS_PROJETO.md** e **README.md** devem ser atualizados obrigatoriamente a cada etapa aprovada.
+
+### Regras Consolidadas de Precos e Ranking (Frontend v120+)
+1. **Apenas Precos Reais no Ranking:** O total de cada mercado soma exclusivamente precos reais cadastrados naquele mercado (sejam promocoes de encarte ou precos normais de prateleira).
+2. **Proibicao de Media Artificial no Placar:** Itens sem preco em um mercado exibem `sem preco` e nunca recebem media de outros mercados na soma que define o vencedor. A media regional (`media DF`) aparece apenas como referencia visual informativa em cinza claro.
+3. **Separacao de Familias de Produtos:** Produtos distintos com prefixo semelhante (ex: `Papel-Toalha` vs `Papel-Aluminio` vs `Papel Higienico`) possuem chaves isoladas e nunca compartilham precos.
+
+### Roadmap de Implementacao e Gates do Robo
+- [x] **Etapa 0 (Frontend v120):** Ranking baseado em precos reais e media regional apenas informativa. *(Gate 0: Aprovado no PWA)*
+- [x] **Etapa 1 (Estabilizacao Robo):** Modelo `gemini-2.5-flash`, janela de 14 min, leitura de encartes antes de buscas regulares e remocao de URLs bloqueadas (iFood). *(Gate 1: Sintaxe JS validada e push realizado)*
+- [ ] **Etapa 2 (Chromium Stealth + Loja DF):** Injecao de CEP Ceilandia-DF (`72215-110`) e selecao automatica de loja DF no Fort Atacadista, Assai e Super Veneza. *(Gate 2: Captura real confirmada do DF sem cair em outro estado)*
+- [ ] **Etapa 3 (Coleta Ampla de Precos Normais e Promocionais):** Busca por lotes nas lojas online do DF (VTEX/OSuper) gravando precos normais (`em_promo: false`) e encartes (`em_promo: true`). *(Gate 3: Gravacao no Supabase sem erros HTTP)*
+- [ ] **Etapa 4 (Consolidacao Final):** Revisao geral da documentacao e limpeza final.
