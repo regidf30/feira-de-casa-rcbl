@@ -182,7 +182,7 @@ function App() {
         const achados = [];
         doc.querySelectorAll("tr").forEach(tr => {
           const t = tr.innerText || "";
-          const mNome = t.match(/^([A-ZÀ-ÿ0-9\s\.\-\/]{4,45})/);
+          const mNome = t.match(/^([A-Z\u00C0-\u00FF0-9\s\.\-\/]{4,45})/);
           const mUnit = t.match(/Vl\.?\s*Unit\.?:?\s*R?\$?\s*(\d{1,3}[,\.]\d{2})/i) || t.match(/(\d{1,3}[,\.]\d{2})/);
           if (mNome && mUnit && !/total|tributo|desconto|troco|cartao|dinheiro/i.test(mNome[1])) {
             const val = parseFloat(mUnit[1].replace(",", "."));
