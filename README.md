@@ -7,5 +7,5 @@ Comparador inteligente e automatizado de ofertas de supermercados do Distrito Fe
 ## 📋 Como funciona
 * **Frontend PWA:** Hospedado no GitHub Pages, instalável direto no celular e com exibição da validade das ofertas.
 * **Banco de Dados:** Supabase com restrição única (\produto_id, marca, mercado\) e filtro automático de validade (`valido_ate`).
-* **Robô Diário:** Execução automática às 06h no GitHub Actions com **Gemini 2.5 Flash (v120+ • Etapa 1 concluída)** varrendo encartes do DF (Atacadão Dia a Dia, Assaí Atacadista, Atacadão e Tatico).
+* **Robô Diário:** Execução automática às 06h no GitHub Actions com **Gemini 2.5 Flash (v120+ • Etapa 2 concluída • Chromium Stealth DF)** varrendo encartes do DF (Atacadão Dia a Dia, Assaí Atacadista, Atacadão e Tatico).
 

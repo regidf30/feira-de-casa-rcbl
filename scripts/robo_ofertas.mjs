@@ -118,6 +118,53 @@ async function chamarGemini(apiUrl, body) {
   return { ok: false };
 }
 
+
+async function abrirNavegadorDF(pw) {
+  const browser = await pw.chromium.launch({
+    headless: true,
+    args: ["--disable-blink-features=AutomationControlled", "--no-sandbox", "--disable-dev-shm-usage"]
+  });
+  const ctx = await browser.newContext({
+    viewport: { width: 1366, height: 1600 },
+    locale: "pt-BR",
+    timezoneId: "America/Sao_Paulo",
+    geolocation: { latitude: -15.812, longitude: -48.107 },
+    permissions: ["geolocation"],
+    userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+  });
+  await ctx.addInitScript(() => {
+    Object.defineProperty(navigator, "webdriver", { get: () => undefined });
+    try {
+      localStorage.setItem("cep", "72215110");
+      localStorage.setItem("postalCode", "72215-110");
+      localStorage.setItem("uf", "DF");
+    } catch {}
+  });
+  return { browser, ctx };
+}
+
+async function selecionarLojaDF(page, mercado) {
+  try {
+    const inpCep = page.locator('input[placeholder*="CEP" i], input[name*="cep" i], input[id*="cep" i]').first();
+    if (await inpCep.isVisible({ timeout: 2000 }).catch(() => false)) {
+      await inpCep.fill("72215110");
+      await inpCep.press("Enter");
+      await page.waitForTimeout(1800);
+      const btnConfirm = page.locator('button:has-text("Confirmar"), button:has-text("Salvar"), button:has-text("Buscar"), button:has-text("Continuar")').first();
+      if (await btnConfirm.isVisible({ timeout: 1500 }).catch(() => false)) {
+        await btnConfirm.click().catch(() => {});
+        await page.waitForTimeout(1500);
+      }
+    }
+    if (/Assa[ií]/i.test(mercado)) {
+      const selUf = page.locator('text=/Distrito Federal/i').first();
+      if (await selUf.isVisible({ timeout: 1500 }).catch(() => false)) await selUf.click().catch(() => {});
+      const selLoja = page.locator('text=/Ceil[aâ]ndia/i').first();
+      if (await selLoja.isVisible({ timeout: 1500 }).catch(() => false)) { await selLoja.click().catch(() => {}); await page.waitForTimeout(1500); }
+    }
+  } catch {}
+}
+
 async function capturarComPlaywright(fonte) {
   let pw;
   try { pw = await import("playwright"); } catch { R(fonte.mercado).aviso = "Playwright not installed"; console.log("Aviso " + fonte.mercado + ": Playwright indisponivel"); return []; }
@@ -138,6 +185,7 @@ async function capturarComPlaywright(fonte) {
       } catch {}
     });
     await page.goto(fonte.url, { waitUntil: "domcontentloaded", timeout: 35000 });
+    await selecionarLojaDF(page, fonte.mercado);
     await page.waitForSelector('text=/R\\$\\s*\\d/', { timeout: 14000 }).catch(() => {});
     await page.waitForTimeout(2500);
     for (let s = 1; s <= 5; s++) { await page.evaluate(y => window.scrollTo(0, y * 1200), s); await page.waitForTimeout(800); }
@@ -275,8 +323,7 @@ async function coletarPrecosRegulares() {
       let textoLojas = "";
       try {
         await p.goto(loja.url, { waitUntil: "domcontentloaded", timeout: 18000 });
-        const inpCep = p.locator('input[placeholder*="CEP" i], input[name*="cep" i]').first();
-        if (await inpCep.isVisible({ timeout: 1500 }).catch(() => false)) { await inpCep.fill("72210000"); await inpCep.press("Enter"); await p.waitForTimeout(1200); }
+        await selecionarLojaDF(p, loja.mercado);
         for (const termo of ESSENCIAIS_BUSCA) {
           if (estourouTempo()) break;
           const q = loja.url.includes("ifood") ? `${loja.mercado} ${termo}` : termo;
