@@ -15,7 +15,7 @@ function FotoProduto({ prod, icone }) {
   }, [prod.id]);
   return url ? <img src={url} alt={prod.nome} onError={() => setUrl("")} className="h-24 w-full object-contain bg-white p-1 mb-1 brightness-105 contrast-105 saturate-125" loading="lazy" /> : <div className="text-3xl my-1">{icone}</div>;
 }
-const APP_VERSAO = "122";
+const APP_VERSAO = "131";
 
 const normalizarCategoria = (cat) => {
   const s = String(cat || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
