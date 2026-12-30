@@ -1,4 +1,4 @@
-import fs from "fs";
+﻿import fs from "fs";
 
 if (fs.existsSync(".env")) {
   for (const linha of fs.readFileSync(".env", "utf8").split(/\r?\n/)) {
@@ -12,26 +12,26 @@ const SB_KEY = (process.env.SUPABASE_SECRET_KEY || "").replace(/\s+/g, "");
 const GEMINI_KEY = (process.env.GEMINI_API_KEY || "").replace(/\s+/g, "");
 
 const CATALOGO_IDS = [
-  { id: "arroz", nome: "Arroz Branco 5kg" }, { id: "feijao", nome: "Feijão Carioca 1kg" },
-  { id: "feijao_preto", nome: "Feijão Preto 1kg" }, { id: "oleo", nome: "Óleo de Soja 900ml" },
-  { id: "azeite", nome: "Azeite Extra Virgem 500ml" }, { id: "cafe", nome: "Café Torrado 500g" },
-  { id: "acucar", nome: "Açúcar Cristal 5kg" }, { id: "macarrao", nome: "Macarrão Espaguete 500g" },
+  { id: "arroz", nome: "Arroz Branco 5kg" }, { id: "feijao", nome: "FeijÃ£o Carioca 1kg" },
+  { id: "feijao_preto", nome: "FeijÃ£o Preto 1kg" }, { id: "oleo", nome: "Ã“leo de Soja 900ml" },
+  { id: "azeite", nome: "Azeite Extra Virgem 500ml" }, { id: "cafe", nome: "CafÃ© Torrado 500g" },
+  { id: "acucar", nome: "AÃ§Ãºcar Cristal 5kg" }, { id: "macarrao", nome: "MacarrÃ£o Espaguete 500g" },
   { id: "molho", nome: "Molho de Tomate 300g" }, { id: "leite", nome: "Leite Integral 1L" },
-  { id: "leite_zero", nome: "Leite Zero Lactose 1L" }, { id: "requeijao", nome: "Requeijão Cremoso 200g" },
-  { id: "queijo_mussarela", nome: "Queijo Muçarela 500g" }, { id: "manteiga", nome: "Manteiga c/ Sal 200g" },
+  { id: "leite_zero", nome: "Leite Zero Lactose 1L" }, { id: "requeijao", nome: "RequeijÃ£o Cremoso 200g" },
+  { id: "queijo_mussarela", nome: "Queijo MuÃ§arela 500g" }, { id: "manteiga", nome: "Manteiga c/ Sal 200g" },
   { id: "ovos", nome: "Ovos Brancos 20un" }, { id: "frango", nome: "Peito de Frango 1kg" },
-  { id: "carne_moida", nome: "Carne Moída Acém 1kg" }, { id: "linguica", nome: "Linguiça Mista 700g" },
+  { id: "carne_moida", nome: "Carne MoÃ­da AcÃ©m 1kg" }, { id: "linguica", nome: "LinguiÃ§a Mista 700g" },
   { id: "tomate", nome: "Tomate 1kg" }, { id: "cebola", nome: "Cebola 1kg" },
   { id: "batata", nome: "Batata Inglesa 1kg" }, { id: "banana", nome: "Banana Prata 1kg" },
-  { id: "refri", nome: "Refrigerante Cola 2L" }, { id: "sabao", nome: "Sabão em Pó 1,6kg" },
-  { id: "detergente", nome: "Detergente Líquido 500ml" }, { id: "agua_sanitaria", nome: "Água Sanitária 2L" },
-  { id: "papel", nome: "Papel Higiênico 12un" }, { id: "creme_dental", nome: "Creme Dental 90g" }
+  { id: "refri", nome: "Refrigerante Cola 2L" }, { id: "sabao", nome: "SabÃ£o em PÃ³ 1,6kg" },
+  { id: "detergente", nome: "Detergente LÃ­quido 500ml" }, { id: "agua_sanitaria", nome: "Ãgua SanitÃ¡ria 2L" },
+  { id: "papel", nome: "Papel HigiÃªnico 12un" }, { id: "creme_dental", nome: "Creme Dental 90g" }
 ];
 
 async function extrairComGemini(conteudoBase64, mimeType, mercado) {
   const hoje = new Date().toISOString().split("T")[0];
   const valPadrao = new Date(Date.now() + 4 * 86400000).toISOString().split("T")[0];
-  const prompt = `Analise este catálogo/encarte de supermercado (${mercado}, Ceilândia-DF). Hoje é ${hoje}. Extraia TODOS os produtos reais com preço visível (promoção ou preço normal). Use produto_id de ${JSON.stringify(CATALOGO_IDS)} quando corresponder; senão "". JSON: [{"produto_id":"","produto_nome":"Nome completo e peso","categoria":"Mercearia","marca":"Marca","preco":12.99,"valido_ate":"${valPadrao}","em_promo":true}]`;
+  const prompt = `Analise este catÃ¡logo/encarte de supermercado (${mercado}, CeilÃ¢ndia-DF). Hoje Ã© ${hoje}. Extraia TODOS os produtos reais com preÃ§o visÃ­vel (promoÃ§Ã£o ou preÃ§o normal). Use produto_id de ${JSON.stringify(CATALOGO_IDS)} quando corresponder; senÃ£o "". JSON: [{"produto_id":"","produto_nome":"Nome completo e peso","categoria":"Mercearia","marca":"Marca","preco":12.99,"valido_ate":"${valPadrao}","em_promo":true}]`;
   const host = ["generativelanguage", "googleapis", "com"].join(".");
   const esperas = [3000, 8000, 15000];
   for (let t = 0; t <= esperas.length; t++) {
@@ -58,9 +58,9 @@ async function extrairComGemini(conteudoBase64, mimeType, mercado) {
 
 function normalizarCategoriaRobo(cat) {
   const s = String(cat || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
-  if (/horti|fruta|verdura|legume|flv/.test(s)) return "Hortifrúti";
+  if (/horti|fruta|verdura|legume|flv/.test(s)) return "HortifrÃºti";
   if (/carne|acougue|ave|frango|peix|frio|embutido|suin|bovin|congelad/.test(s)) return "Carnes e Frios";
-  if (/laticin|leite|queijo|iogurte|manteiga/.test(s)) return "Laticínios";
+  if (/laticin|leite|queijo|iogurte|manteiga/.test(s)) return "LaticÃ­nios";
   if (/padaria|pao|matina|biscoit|confeit/.test(s)) return "Padaria";
   if (/bebida|vinho|espumante|cerveja|suco|refri/.test(s)) return "Bebidas";
   if (/limpeza|lar|lavagem|detergente|sabao/.test(s)) return "Limpeza";
@@ -90,11 +90,11 @@ async function gravarSupabase(itens, mercado) {
 async function main() {
   if (!SB_KEY || !GEMINI_KEY) { console.error("Configure SUPABASE_SECRET_KEY e GEMINI_API_KEY no arquivo .env"); process.exit(1); }
   const pw = await import("playwright");
-  const browser = await pw.chromium.launch({ headless: false, args: ["--disable-blink-features=AutomationControlled"] });
+  const browser = await pw.chromium.launch({ headless: true, args: ["--disable-blink-features=AutomationControlled"] });
   const ctx = await browser.newContext({ viewport: { width: 1366, height: 1800 }, locale: "pt-BR" });
   try {
     // 1. Super Veneza Ceilandia: abre vitrines principais
-    console.log("Coletando Super Veneza Ceilândia (rede residencial DF)...");
+    console.log("Coletando Super Veneza CeilÃ¢ndia (rede residencial DF)...");
     const p1 = await ctx.newPage();
     let textoVenezaTotal = "";
     const rotasVeneza = ["/", "/promocoes", "/alimentos-basicos", "/acougue-aves-e-peixaria", "/laticinios", "/mercearia", "/higiene-e-perfumaria", "/lavagem-de-roupas", "/cuidados-com-o-lar"];
@@ -113,7 +113,7 @@ async function main() {
     }
 
     // 2. Tatico Brasilia/Ceilandia (/bsb/tabloide e /bsb/ofertas)
-    console.log("Coletando Tatico Brasília/Ceilândia...");
+    console.log("Coletando Tatico BrasÃ­lia/CeilÃ¢ndia...");
     const p2 = await ctx.newPage();
     let imgsTatico = [];
     let pdfsTatico = [];
@@ -153,3 +153,4 @@ async function main() {
   } finally { await browser.close(); }
 }
 main();
+
