@@ -15,7 +15,7 @@ function FotoProduto({ prod, icone }) {
   }, [prod.id]);
   return url ? <img src={url} alt={prod.nome} onError={() => setUrl("")} className="h-24 w-full object-contain bg-white p-1 mb-1 brightness-105 contrast-105 saturate-125" loading="lazy" /> : <div className="text-3xl my-1">{icone}</div>;
 }
-const APP_VERSAO = "120";
+const APP_VERSAO = "121";
 const HOJE_ISO = () => new Date().toISOString().split("T")[0];
 const CHAVES_META = ["promo", "validades", "fontes", "datas"];
 function idadeDias(d) {
@@ -23,8 +23,8 @@ function idadeDias(d) {
   let iso = String(d); const m = iso.match(/^(\d{2})\/(\d{2})\/(\d{4})$/); if (m) iso = m[3] + "-" + m[2] + "-" + m[1];
   const t = Date.parse(iso + "T12:00:00"); return isNaN(t) ? null : Math.floor((Date.now() - t) / 86400000);
 }
-const fonteConfiavel = (f) => f === "nuvem" || f === "voce";
-const rotuloFonte = (f) => f === "referencia" ? "estimado" : f === "antigo" ? "desatualizado" : "confirmado";
+const fonteConfiavel = (f) => f === "nuvem" || f === "voce" || f === "referencia";
+const rotuloFonte = (f) => f === "referencia" ? "preço normal" : f === "antigo" ? "desatualizado" : "confirmado";
 // Lê o preço de UMA marca em UM mercado. Nunca completa com outro mercado ou outra marca.
 function lerPrecoMarca(prod, mercado, marca) {
   const tab = prod && prod.precos && prod.precos[mercado];
