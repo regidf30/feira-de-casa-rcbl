@@ -111,13 +111,15 @@ async function resolverModeloGemini() {
         .filter(m => (m.supportedGenerationMethods || []).includes("generateContent") && /flash/i.test(m.name))
         .map(m => m.name.replace(/^models\//, ""));
       console.log("Modelos Gemini Flash disponiveis:", validos.join(", "));
-      const pref = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash", "gemini-flash-latest"];
-      MODELO_GEMINI_ATIVO = pref.find(p => validos.includes(p)) || validos[0] || "gemini-2.0-flash";
+      const pref = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-3-flash-preview", "gemini-2.5-pro"];
+      MODELO_GEMINI_ATIVO = pref.find(p => validos.includes(p)) || validos[0] || "gemini-2.5-flash";
       console.log("Modelo Gemini selecionado:", MODELO_GEMINI_ATIVO);
       return MODELO_GEMINI_ATIVO;
+    } else {
+      console.log("Aviso listar modelos HTTP", r.status, (await r.text()).slice(0, 150));
     }
   } catch (e) { console.log("Aviso listar modelos Gemini:", e.message); }
-  MODELO_GEMINI_ATIVO = "gemini-2.0-flash";
+  MODELO_GEMINI_ATIVO = "gemini-2.5-flash";
   return MODELO_GEMINI_ATIVO;
 }
 
@@ -130,7 +132,7 @@ async function chamarGemini(apiUrl, body) {
       if (resp.ok) return { ok: true, json };
       const temporario = [429, 500, 502, 503, 504].includes(resp.status);
       const vaiTentar = temporario && t < esperas.length && !estourouTempo();
-      console.log(`Gemini HTTP ${resp.status}${vaiTentar ? ` - tentando de novo em ${esperas[t] / 1000}s` : ""}`);
+      console.log(`Gemini HTTP ${resp.status} (${apiUrl.split("/models/")[1]?.split(":")[0]}): ${JSON.stringify(json).slice(0, 180)}${vaiTentar ? ` - tentando de novo em ${esperas[t] / 1000}s` : ""}`);
       if (!vaiTentar) return { ok: false };
     } catch (e) {
       console.log("Falha IA:", e.message);
