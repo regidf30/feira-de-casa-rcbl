@@ -15,7 +15,21 @@ function FotoProduto({ prod, icone }) {
   }, [prod.id]);
   return url ? <img src={url} alt={prod.nome} onError={() => setUrl("")} className="h-24 w-full object-contain bg-white p-1 mb-1 brightness-105 contrast-105 saturate-125" loading="lazy" /> : <div className="text-3xl my-1">{icone}</div>;
 }
-const APP_VERSAO = "121";
+const APP_VERSAO = "122";
+
+const normalizarCategoria = (cat) => {
+  const s = String(cat || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+  if (/horti|fruta|verdura|legume|flv/.test(s)) return "Hortifrúti";
+  if (/carne|acougue|ave|frango|peix|frio|embutido|suin|bovin|congelad/.test(s)) return "Carnes e Frios";
+  if (/laticin|leite|queijo|iogurte|manteiga/.test(s)) return "Laticínios";
+  if (/padaria|pao|matina|biscoit|confeit/.test(s)) return "Padaria";
+  if (/bebida|vinho|espumante|cerveja|suco|refri/.test(s)) return "Bebidas";
+  if (/limpeza|lar|lavagem|detergente|sabao/.test(s)) return "Limpeza";
+  if (/higiene|perfumaria|pessoal|banho/.test(s)) return "Higiene";
+  if (/mercearia|cesta|basico|alimento|grao|massa/.test(s)) return "Mercearia";
+  return "Outros";
+};
+
 const HOJE_ISO = () => new Date().toISOString().split("T")[0];
 const CHAVES_META = ["promo", "validades", "fontes", "datas"];
 function idadeDias(d) {
