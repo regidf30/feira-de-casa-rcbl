@@ -1,6 +1,5 @@
 import fs from "fs";
 
-// Carrega .env local se existir
 if (fs.existsSync(".env")) {
   for (const linha of fs.readFileSync(".env", "utf8").split(/\r?\n/)) {
     const m = linha.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
@@ -42,7 +41,7 @@ async function extrairComGemini(conteudoBase64, mimeType, mercado) {
       contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: mimeType, data: conteudoBase64 } }] }]
     })
   });
-  if (!r.ok) { console.log("Gemini erro HTTP", r.status); return []; }
+  if (!r.ok) { console.log("Gemini erro HTTP", r.status, (await r.text()).slice(0, 140)); return []; }
   const j = await r.json();
   try { return JSON.parse(j.candidates?.[0]?.content?.parts?.[0]?.text || "[]"); } catch { return []; }
 }
@@ -68,31 +67,57 @@ async function gravarSupabase(itens, mercado) {
 async function main() {
   if (!SB_KEY || !GEMINI_KEY) { console.error("Configure SUPABASE_SECRET_KEY e GEMINI_API_KEY no arquivo .env"); process.exit(1); }
   const pw = await import("playwright");
-  const browser = await pw.chromium.launch({ headless: true });
+  const browser = await pw.chromium.launch({ headless: false, args: ["--disable-blink-features=AutomationControlled"] });
   const ctx = await browser.newContext({ viewport: { width: 1366, height: 1800 }, locale: "pt-BR" });
   try {
-    // 1. Super Veneza Ceilandia (home + vitrines de ofertas e acougue/hortifruti)
+    // 1. Super Veneza Ceilandia: abre vitrines principais
     console.log("Coletando Super Veneza Ceilândia (rede residencial DF)...");
     const p1 = await ctx.newPage();
-    await p1.goto("https://appsuperveneza.com", { waitUntil: "networkidle", timeout: 35000 }).catch(() => {});
-    for (let s = 1; s <= 6; s++) { await p1.evaluate(y => window.scrollTo(0, y * 1100), s); await p1.waitForTimeout(700); }
-    const txtVeneza = await p1.evaluate(() => (document.body.innerText || "").split("\n").map(l => l.trim()).filter(Boolean).join(" | ").slice(0, 24000));
+    let textoVenezaTotal = "";
+    const rotasVeneza = ["/", "/promocoes", "/alimentos-basicos", "/acougue-aves-e-peixaria", "/laticinios", "/limpeza"];
+    for (const rota of rotasVeneza) {
+      await p1.goto("https://appsuperveneza.com" + rota, { waitUntil: "domcontentloaded", timeout: 25000 }).catch(() => {});
+      await p1.waitForSelector('text=/R\$\s*\d/', { timeout: 6000 }).catch(() => {});
+      for (let s = 1; s <= 4; s++) { await p1.evaluate(y => window.scrollTo(0, y * 1000), s); await p1.waitForTimeout(500); }
+      const txt = await p1.evaluate(() => (document.body.innerText || "").split("\n").map(l => l.trim()).filter(Boolean).join(" | "));
+      if (/R\$\s*\d/.test(txt)) textoVenezaTotal += `\n[ROTA ${rota}] ${txt.slice(0, 4500)}`;
+    }
     await p1.close();
-    console.log("Super Veneza chars:", txtVeneza.length);
-    if (txtVeneza.length > 500) {
-      const itensV = await extrairComGemini(Buffer.from(txtVeneza).toString("base64"), "text/plain", "Super Veneza");
+    console.log("Super Veneza chars:", textoVenezaTotal.length);
+    if (textoVenezaTotal.length > 500) {
+      const itensV = await extrairComGemini(Buffer.from(textoVenezaTotal.slice(0, 24000)).toString("base64"), "text/plain", "Super Veneza");
       console.log("Super Veneza gravados:", await gravarSupabase(itensV, "Super Veneza"));
     }
 
-    // 2. Tatico Brasilia/Ceilandia (/bsb)
+    // 2. Tatico Brasilia/Ceilandia (/bsb/tabloide e /bsb/ofertas)
     console.log("Coletando Tatico Brasília/Ceilândia...");
     const p2 = await ctx.newPage();
-    await p2.goto("https://taticobaratotododia.com.br", { waitUntil: "networkidle", timeout: 35000 }).catch(() => {});
-    for (let s = 1; s <= 5; s++) { await p2.evaluate(y => window.scrollTo(0, y * 1000), s); await p2.waitForTimeout(700); }
-    const imgsTatico = await p2.evaluate(() => [...document.querySelectorAll("img")].filter(i => i.naturalWidth >= 600 && !/logo|vagas|trabalhe|ico-/i.test(i.src)).map(i => i.src));
+    let imgsTatico = [];
+    let pdfsTatico = [];
+    for (const rotaT of ["/bsb/tabloide/", "/bsb/ofertas/", "/bsb/"]) {
+      await p2.goto("https://taticobaratotododia.com.br" + rotaT, { waitUntil: "domcontentloaded", timeout: 25000 }).catch(() => {});
+      await p2.waitForTimeout(2500);
+      for (let s = 1; s <= 4; s++) { await p2.evaluate(y => window.scrollTo(0, y * 1000), s); await p2.waitForTimeout(500); }
+      const achados = await p2.evaluate(() => ({
+        imgs: [...document.querySelectorAll("img")].filter(i => i.naturalWidth >= 550 && !/logo|vagas|trabalhe|ico-|bem-vindo|padaria|pizza/i.test(i.src)).map(i => i.src),
+        pdfs: [...document.querySelectorAll('a[href*=".pdf" i], iframe[src*=".pdf" i]')].map(e => e.href || e.src)
+      }));
+      imgsTatico.push(...achados.imgs);
+      pdfsTatico.push(...achados.pdfs);
+    }
     await p2.close();
-    console.log("Tatico imagens encontradas:", imgsTatico.length);
-    for (const u of [...new Set(imgsTatico)].slice(0, 4)) {
+    imgsTatico = [...new Set(imgsTatico)];
+    pdfsTatico = [...new Set(pdfsTatico)];
+    console.log("Tatico tabloide: imgs =", imgsTatico.length, "| pdfs =", pdfsTatico.length);
+    for (const uPdf of pdfsTatico.slice(0, 2)) {
+      const rPdf = await fetch(uPdf);
+      if (rPdf.ok) {
+        const b = Buffer.from(await rPdf.arrayBuffer());
+        const itensT = await extrairComGemini(b.toString("base64"), "application/pdf", "Tatico");
+        console.log("Tatico gravados do PDF:", await gravarSupabase(itensT, "Tatico"));
+      }
+    }
+    for (const u of imgsTatico.slice(0, 4)) {
       const rImg = await fetch(u);
       if (rImg.ok) {
         const b = Buffer.from(await rImg.arrayBuffer());
