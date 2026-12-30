@@ -37,3 +37,4 @@
 - [x] **Etapa 5C (Super Veneza Ceilandia / Plataforma OSuper):** Interceptacao de JSONs OSuper/GraphQL e rota de busca `?search=` na loja de Ceilandia.
 - [x] **Etapa 6 (Log de Diagnostico de Tela e Links):** Impressao da URL final, amostra de 250 caracteres de texto visivel e links PDF/DOM no log do robo.
 - [x] **Etapa 7A (Dia a Dia + Assai DF + FastStore Atacadao):** Selecao de loja Ceilandia no Dia a Dia e Assai, captura direta de PDFs e suporte a GraphQL FastStore (`edges`).
+- [x] **Etapa 7B (Coletor Local Residencial Ceilandia-DF):** Criado `scripts/robo_local_df.mjs` para ler Super Veneza Ceilandia e Tatico BSB direto do IP residencial do DF (contornando bloqueio Cloudflare de datacenter).
