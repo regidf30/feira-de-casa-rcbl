@@ -36,3 +36,4 @@
 - [x] **Etapa 5B (Captura DOM e Fatias Verticais de Encartes):** Extracao direta de imagens grandes de encarte (`>= 500px`) do DOM renderizado e captura multi-faixa para Tatico, Dia a Dia e Assai.
 - [x] **Etapa 5C (Super Veneza Ceilandia / Plataforma OSuper):** Interceptacao de JSONs OSuper/GraphQL e rota de busca `?search=` na loja de Ceilandia.
 - [x] **Etapa 6 (Log de Diagnostico de Tela e Links):** Impressao da URL final, amostra de 250 caracteres de texto visivel e links PDF/DOM no log do robo.
+- [x] **Etapa 7A (Dia a Dia + Assai DF + FastStore Atacadao):** Selecao de loja Ceilandia no Dia a Dia e Assai, captura direta de PDFs e suporte a GraphQL FastStore (`edges`).

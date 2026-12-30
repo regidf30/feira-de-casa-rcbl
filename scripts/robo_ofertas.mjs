@@ -44,7 +44,7 @@ const CATALOGO_REF = [
   { id: "creme_dental", nome: "Creme Dental 90g", categoria: "Higiene", marcas: ["Colgate", "Sorriso", "Oral-B"] }
 ];
 const FONTES_DF = [
-  { mercado: "Atacadão Dia a Dia", tipo: "playwright", url: "https://" + ["diaadiaatacadista", "com", "br"].join(".") + "/ofertas" },
+  { mercado: "Atacadão Dia a Dia", tipo: "playwright", url: "https://" + ["diaadiaatacadista", "com", "br"].join(".") + "/" },
   { mercado: "Super Veneza", tipo: "playwright", url: "https://" + ["ceilandia", "appsuperveneza", "com"].join(".") + "/promocoes" },
   { mercado: "Fort Atacadista", tipo: "playwright", url: "https://" + ["www", "fortatacadista", "com", "br"].join(".") + "/encartes/df/brasilia/ceilandia-75" },
   { mercado: "Assaí Atacadista", tipo: "playwright", url: "https://" + ["www", "assai", "com", "br"].join(".") + "/ofertas/distrito-federal/assai-ceilandia" },
@@ -182,18 +182,43 @@ async function selecionarLojaDF(page, mercado) {
       }
     }
     if (/Dia a Dia/i.test(mercado)) {
+      const btnCookie = page.locator('button:has-text("Concordar"), text=/Concordar \/ fechar/i').first();
+      if (await btnCookie.isVisible({ timeout: 1500 }).catch(() => false)) await btnCookie.click().catch(() => {});
       const selDf = page.locator('text=/Distrito Federal/i').first();
-      if (await selDf.isVisible({ timeout: 2000 }).catch(() => false)) await selDf.click().catch(() => {});
-      const selCei = page.locator('text=/Ceil[aâ]ndia/i').first();
-      if (await selCei.isVisible({ timeout: 2000 }).catch(() => false)) { await selCei.click().catch(() => {}); await page.waitForTimeout(1500); }
-      const btnVer = page.locator('text=/Ver ofertas/i').first();
-      if (await btnVer.isVisible({ timeout: 1500 }).catch(() => false)) { await btnVer.click().catch(() => {}); await page.waitForTimeout(1500); }
+      if (await selDf.isVisible({ timeout: 2000 }).catch(() => false)) { await selDf.click().catch(() => {}); await page.waitForTimeout(800); }
+      const cardCei = page.locator('div, li, article').filter({ hasText: /Ceil[aâ]ndia Centro|Ceil[aâ]ndia QNN 9/i }).first();
+      const btnSel = cardCei.locator('button:has-text("Selecionar"), a:has-text("Selecionar"), text=/Selecionar/i').first();
+      if (await btnSel.isVisible({ timeout: 2500 }).catch(() => false)) {
+        await btnSel.click().catch(() => {});
+        await page.waitForTimeout(2500);
+      }
     }
     if (/Assa[ií]/i.test(mercado)) {
-      const selUf = page.locator('text=/Distrito Federal/i').first();
-      if (await selUf.isVisible({ timeout: 1500 }).catch(() => false)) await selUf.click().catch(() => {});
-      const selLoja = page.locator('text=/Ceil[aâ]ndia/i').first();
-      if (await selLoja.isVisible({ timeout: 1500 }).catch(() => false)) { await selLoja.click().catch(() => {}); await page.waitForTimeout(1500); }
+      const selects = await page.locator("select").all();
+      for (const s of selects) {
+        const opts = await s.locator("option").allTextContents().catch(() => []);
+        if (opts.some(o => /^DF$|Distrito Federal/i.test(o.trim()))) {
+          await s.selectOption({ label: opts.find(o => /^DF$|Distrito Federal/i.test(o.trim())) }).catch(() => {});
+          await page.waitForTimeout(1200);
+        }
+      }
+      const selects2 = await page.locator("select").all();
+      for (const s of selects2) {
+        const opts = await s.locator("option").allTextContents().catch(() => []);
+        const reg = opts.find(o => /Bras[ií]lia|Ceil[aâ]ndia/i.test(o));
+        if (reg) { await s.selectOption({ label: reg }).catch(() => {}); await page.waitForTimeout(1200); }
+      }
+      const selects3 = await page.locator("select").all();
+      for (const s of selects3) {
+        const opts = await s.locator("option").allTextContents().catch(() => []);
+        const lj = opts.find(o => /Ceil[aâ]ndia/i.test(o));
+        if (lj) { await s.selectOption({ label: lj }).catch(() => {}); await page.waitForTimeout(1000); }
+      }
+      const btnConf = page.locator('button:has-text("Confirmar"), a:has-text("Confirmar")').first();
+      if (await btnConf.isVisible({ timeout: 1500 }).catch(() => false)) {
+        await btnConf.click().catch(() => {});
+        await page.waitForTimeout(2500);
+      }
     }
   } catch {}
 }
@@ -246,7 +271,10 @@ async function capturarComPlaywright(fonte) {
     const linhasPreco = txtVisivel.split("\n").map(l => l.trim()).filter(Boolean);
     const blocoTxt = linhasPreco.join(" | ").slice(0, 24000);
         console.log(fonte.mercado + ": texto capturado = " + blocoTxt.length + " chars | imgsHD = " + imgsHd.length + " | imgsDOM = " + imgsDom.length);
-    const linksPdf = await page.evaluate(() => [...document.querySelectorAll('a[href*=".pdf" i], iframe[src*=".pdf" i]')].map(e => e.href || e.src).filter(Boolean));
+        const linksPdf = await page.evaluate(() => [...document.querySelectorAll('a[href*=".pdf" i], iframe[src*=".pdf" i]')].map(e => e.href || e.src).filter(u => u && /^https?:\/\//.test(u) && !/Clube|_TO|_LEM|_GO|_BA/i.test(u)));
+    for (const uPdf of [...new Set(linksPdf)].slice(0, 3)) {
+      capturas.push(uPdf);
+    }
     console.log("  [DIAG " + fonte.mercado + "] URL final:", page.url());
     console.log("  [DIAG " + fonte.mercado + "] Amostra texto (250c):", blocoTxt.slice(0, 250));
     if (linksPdf.length) console.log("  [DIAG " + fonte.mercado + "] PDFs:", [...new Set(linksPdf)].slice(0, 4).join(" | "));
@@ -371,13 +399,13 @@ const LOJAS_REGULARES = [
 function resumirJsonProdutos(txtJson) {
   try {
     const data = JSON.parse(txtJson);
-    const arr = Array.isArray(data) ? data : (data?.products || data?.data?.products || data?.items || []);
+    const edges = data?.data?.search?.products?.edges; const arr = Array.isArray(edges) ? edges.map(e => e.node) : (Array.isArray(data) ? data : (data?.products || data?.data?.products || data?.items || []));
     if (!Array.isArray(arr) || !arr.length) return "";
     const linhas = [];
     for (const p of arr) {
       const nome = p.productName || p.name || p.nome;
-      const marca = p.brand || p.marca || "";
-      const offer = p.items?.[0]?.sellers?.[0]?.commertialOffer || p;
+      const marca = (typeof p.brand === "object" ? p.brand?.name : p.brand) || p.marca || "";
+      const offer = p.offers?.offers?.[0] || p.items?.[0]?.sellers?.[0]?.commertialOffer || p;
       const preco = Number(offer?.promotionalPrice ?? offer?.Price ?? offer?.price ?? offer?.preco ?? 0);
       const lista = Number(offer?.ListPrice ?? offer?.listPrice ?? 0);
       if (nome && preco > 0) {
@@ -406,7 +434,7 @@ async function coletarPrecosRegulares() {
           const ct = res.headers()["content-type"] || "";
           if (ct.includes("json") && /search|product|catalog|item|busca|graphql|osuper|offer|vitrine/i.test(u)) {
             const txtJson = await res.text();
-            if (txtJson.length > 200 && /price|preco|valor|listPrice|productName/i.test(txtJson)) {
+            if (txtJson.length > 200 && !/holidayName|schedules/i.test(txtJson) && /price|preco|valor|listPrice|productName/i.test(txtJson)) {
               const limpo = resumirJsonProdutos(txtJson);
               jsonCapturados.push(limpo || txtJson.slice(0, 2500));
             }
