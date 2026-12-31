@@ -47,7 +47,7 @@ const FONTES_DF = [
   { mercado: "Atacadão Dia a Dia", tipo: "playwright", url: "https://" + ["diaadiaatacadista", "com", "br"].join(".") + "/" },
   { mercado: "Super Veneza", tipo: "playwright", url: "https://" + ["ceilandia", "appsuperveneza", "com"].join(".") + "/promocoes" },
   { mercado: "Fort Atacadista", tipo: "playwright", url: "https://" + ["www", "fortatacadista", "com", "br"].join(".") + "/encartes/df/brasilia/ceilandia-75" },
-  { mercado: "Assaí Atacadista", tipo: "playwright", url: "https://" + ["www", "assai", "com", "br"].join(".") + "/ofertas/distrito-federal/assai-ceilandia" },
+  { mercado: "Assaí Atacadista", tipo: "playwright", url: "https://" + ["www", "assai", "com", "br"].join(".") + "/ofertas/distrito-federal/assai-brasilia-sia" },
   { mercado: "Tatico", tipo: "playwright", url: "https://" + ["taticobaratotododia", "com", "br"].join(".") + "/bsb" },
   { mercado: "Atacadão", tipo: "playwright", url: "https://" + ["www", "atacadao", "com", "br"].join(".") + "/folhetos" }
 ];
@@ -398,8 +398,8 @@ function imprimirResumo() {
 }
 
 const ESSENCIAIS_BUSCA = [
-  "arroz branco 5kg", "feijao 1kg", "oleo 900ml", "azeite 500ml",
-  "cafe 500g", "acucar 5kg", "macarrao 500g", "molho de tomate",
+  "arroz branco 5kg", "feijao carioca 1kg", "feijao preto 1kg", "oleo de soja 900ml", "azeite 500ml",
+  "cafe 500g", "acucar 5kg", "macarrao 500g", "molho de tomate", "flocao de milho 400g", "milho verde lata",
   "leite 1l", "requeijao", "queijo mucarela", "manteiga 200g",
   "ovos", "peito de frango 1kg", "carne moida", "linguica",
   "sabao em po", "detergente 500ml", "agua sanitaria 2l", "papel higienico"
@@ -407,7 +407,7 @@ const ESSENCIAIS_BUSCA = [
 const LOJAS_REGULARES = [
   { mercado: "Fort Atacadista", url: "https://" + ["www", "deliveryfort", "com", "br"].join(".") },
   { mercado: "Super Veneza", url: "https://" + ["ceilandia", "appsuperveneza", "com"].join(".") },
-  { mercado: "Atacadão", url: "https://" + ["www", "atacadao", "com", "br"].join(".") }
+  { mercado: "Atacadão", url: "https://" + ["www", "atacadao", "com", "br"].join(".") }, { mercado: "Atacadão Dia a Dia", url: "https://" + ["www", "diaadiaonline", "com", "br"].join(".") }
 ];
 
 function resumirJsonProdutos(txtJson) {
