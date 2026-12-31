@@ -150,6 +150,24 @@ async function main() {
         }
       }
     }
+  
+    // 3. Assai Atacadista DF (/ofertas/distrito-federal/assai-brasilia-sia)
+    console.log("Coletando Assaí Atacadista DF...");
+    const p3 = await ctx.newPage();
+    const uAssai = "https://" + ["www", "assai", "com", "br"].join(".") + "/ofertas/distrito-federal/assai-brasilia-sia";
+    await p3.goto(uAssai, { waitUntil: "domcontentloaded", timeout: 25000 }).catch(() => {});
+    await p3.waitForTimeout(4500);
+    const imgsAssai = await p3.evaluate(() => [...new Set([...document.querySelectorAll("img")].map(i => i.src).filter(s => /cloudfront\.net\/RPA\/.+\.(jpe?g|png|webp)/i.test(s)))]);
+    await p3.close();
+    console.log("Assaí jornal: paginas =", imgsAssai.length);
+    for (const u of imgsAssai) {
+      const rImg = await fetch(u);
+      if (rImg.ok) {
+        const b = Buffer.from(await rImg.arrayBuffer());
+        const itensA = await extrairComGemini(b.toString("base64"), "image/jpeg", "Assaí Atacadista");
+        console.log("Assaí gravados da página:", await gravarSupabase(itensA, "Assaí Atacadista"));
+      }
+    }
   } finally { await browser.close(); }
 }
 main();
