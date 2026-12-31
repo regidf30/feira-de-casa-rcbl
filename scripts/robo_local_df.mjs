@@ -90,14 +90,14 @@ async function gravarSupabase(itens, mercado) {
 async function main() {
   if (!SB_KEY || !GEMINI_KEY) { console.error("Configure SUPABASE_SECRET_KEY e GEMINI_API_KEY no arquivo .env"); process.exit(1); }
   const pw = await import("playwright");
-  const browser = await pw.chromium.launch({ headless: true, args: ["--disable-blink-features=AutomationControlled"] });
+  const browser = await pw.chromium.launch({ headless: false, channel: "chrome", args: ["--disable-blink-features=AutomationControlled", "--start-minimized"] }).catch(() => pw.chromium.launch({ headless: false, args: ["--disable-blink-features=AutomationControlled", "--start-minimized"] }));
   const ctx = await browser.newContext({ viewport: { width: 1366, height: 1800 }, locale: "pt-BR" });
   try {
     // 1. Super Veneza Ceilandia: abre vitrines principais
     console.log("Coletando Super Veneza CeilÃ¢ndia (rede residencial DF)...");
     const p1 = await ctx.newPage();
     let textoVenezaTotal = "";
-    const rotasVeneza = ["/", "/promocoes", "/alimentos-basicos", "/busca?q=arroz", "/busca?q=feijao", "/busca?q=cafe", "/busca?q=acucar", "/busca?q=oleo", "/busca?q=leite", "/busca?q=molho", "/busca?q=flocao", "/busca?q=macarrao", "/busca?q=frango", "/busca?q=sabao", "/busca?q=papel"];
+    const rotasVeneza = ["/", "/promocoes", "/alimentos-basicos", "/acougue-aves-e-peixaria", "/laticinios", "/mercearia", "/higiene-e-perfumaria", "/lavagem-de-roupas", "/cuidados-com-o-lar"];
     for (const rota of rotasVeneza) {
       await p1.goto("https://appsuperveneza.com" + rota, { waitUntil: "domcontentloaded", timeout: 25000 }).catch(() => {});
       await p1.waitForSelector('text=/R\$\s*\d/', { timeout: 6000 }).catch(() => {});
