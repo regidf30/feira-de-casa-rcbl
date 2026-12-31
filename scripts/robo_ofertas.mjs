@@ -407,7 +407,7 @@ const ESSENCIAIS_BUSCA = [
 const LOJAS_REGULARES = [
   { mercado: "Fort Atacadista", url: "https://" + ["www", "deliveryfort", "com", "br"].join(".") },
   { mercado: "Super Veneza", url: "https://" + ["ceilandia", "appsuperveneza", "com"].join(".") },
-  { mercado: "Atacadão", url: "https://" + ["www", "atacadao", "com", "br"].join(".") }, { mercado: "Atacadão Dia a Dia", url: "https://" + ["www", "diaadiaonline", "com", "br"].join(".") }
+  { mercado: "Atacadão", url: "https://" + ["www", "atacadao", "com", "br"].join(".") }
 ];
 
 function resumirJsonProdutos(txtJson) {

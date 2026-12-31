@@ -168,6 +168,28 @@ async function main() {
         console.log("Assaí gravados da página:", await gravarSupabase(itensA, "Assaí Atacadista"));
       }
     }
+  
+    // 4. Atacadao Dia a Dia Ceilandia (diaadiaatacadista.com.br)
+    console.log("Coletando Atacadão Dia a Dia Ceilândia...");
+    const p4 = await ctx.newPage();
+    const uDD = "https://" + ["diaadiaatacadista", "com", "br"].join(".") + "/";
+    await p4.goto(uDD, { waitUntil: "domcontentloaded", timeout: 25000 }).catch(() => {});
+    await p4.waitForTimeout(3000);
+    await p4.evaluate(() => { const el = [...document.querySelectorAll("h5, button, a, div, span")].find(e => /Ceil[aâ]ndia Centro|Br 070/i.test(e.textContent || "")); if (el) el.click(); });
+    await p4.waitForTimeout(3500);
+    const imgsDD = await p4.evaluate(() => [...new Set([...document.querySelectorAll("img")].filter(i => i.naturalWidth >= 450 && /epsunoos|uploads|tabloide|oferta/i.test(i.src) && !/Banner-DESKTOP|banner\.png|logo|horario/i.test(i.src)).map(i => i.src))]);
+    await p4.close();
+    console.log("Dia a Dia tabloide: imgs =", imgsDD.length);
+    for (const u of imgsDD.slice(0, 8)) {
+      const rImg = await fetch(u);
+      if (rImg.ok) {
+        const b = Buffer.from(await rImg.arrayBuffer());
+        if (b.length > 35000) {
+          const itensD = await extrairComGemini(b.toString("base64"), "image/jpeg", "Atacadão Dia a Dia");
+          console.log("Dia a Dia gravados:", await gravarSupabase(itensD, "Atacadão Dia a Dia"));
+        }
+      }
+    }
   } finally { await browser.close(); }
 }
 main();
