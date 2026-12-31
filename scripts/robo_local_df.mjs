@@ -1,4 +1,4 @@
-﻿import fs from "fs";
+import fs from "fs";
 
 if (fs.existsSync(".env")) {
   for (const linha of fs.readFileSync(".env", "utf8").split(/\r?\n/)) {
@@ -75,7 +75,7 @@ async function gravarSupabase(itens, mercado) {
     const ref = CATALOGO_IDS.find(c => c.id === it.produto_id);
     const nome = ref ? ref.nome : String(it.produto_nome || "").trim();
     const pid = ref ? ref.id : ("enc_" + nome.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "_").slice(0, 42));
-    if (!nome || !it.preco || Number(it.preco) <= 0) continue;
+    if (!nome || !it.preco || Number(it.preco) <= 0) continue; if ((pid === "arroz" || pid === "acucar" || /5\s*kg/i.test(nome)) && Number(it.preco) < 10) continue;
     const payload = { produto_id: pid, produto_nome: nome, categoria: normalizarCategoriaRobo(it.categoria), marca: String(it.marca || "Diversos").trim(), mercado, preco: Number(it.preco), valido_ate: it.valido_ate, em_promo: Boolean(it.em_promo) };
     const res = await fetch(`${SB_URL}/rest/v1/ofertas?on_conflict=produto_id,marca,mercado`, {
       method: "POST",
@@ -97,7 +97,7 @@ async function main() {
     console.log("Coletando Super Veneza CeilÃ¢ndia (rede residencial DF)...");
     const p1 = await ctx.newPage();
     let textoVenezaTotal = "";
-    const rotasVeneza = ["/", "/promocoes", "/alimentos-basicos", "/acougue-aves-e-peixaria", "/laticinios", "/mercearia", "/higiene-e-perfumaria", "/lavagem-de-roupas", "/cuidados-com-o-lar"];
+    const rotasVeneza = ["/", "/promocoes", "/alimentos-basicos", "/busca?q=arroz", "/busca?q=feijao", "/busca?q=cafe", "/busca?q=acucar", "/busca?q=oleo", "/busca?q=leite", "/busca?q=molho", "/busca?q=flocao", "/busca?q=macarrao", "/busca?q=frango", "/busca?q=sabao", "/busca?q=papel"];
     for (const rota of rotasVeneza) {
       await p1.goto("https://appsuperveneza.com" + rota, { waitUntil: "domcontentloaded", timeout: 25000 }).catch(() => {});
       await p1.waitForSelector('text=/R\$\s*\d/', { timeout: 6000 }).catch(() => {});
@@ -108,7 +108,7 @@ async function main() {
     await p1.close();
     console.log("Super Veneza chars:", textoVenezaTotal.length);
     if (textoVenezaTotal.length > 500) {
-      const itensV = await extrairComGemini(Buffer.from(textoVenezaTotal.slice(0, 24000)).toString("base64"), "text/plain", "Super Veneza");
+      const itensV = await extrairComGemini(Buffer.from(textoVenezaTotal.slice(0, 48000)).toString("base64"), "text/plain", "Super Veneza");
       console.log("Super Veneza gravados:", await gravarSupabase(itensV, "Super Veneza"));
     }
 
